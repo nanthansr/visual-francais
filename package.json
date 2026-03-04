@@ -1,0 +1,11 @@
+{
+  "name": "visual-francais",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test tests/test-app.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.44.0"
+  }
+}

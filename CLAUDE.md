@@ -1,0 +1,101 @@
+# VisualFrançais — Project Constitution
+
+## What This Is
+A French classroom vocabulary tool for MIFI (Montréal). The professor uploads
+or pastes French text (scanned PDFs, Word docs, plain text). The tool extracts
+content words, displays them as clickable image tiles, and shows photos when
+clicked. Students watch on the projector screen.
+
+## Current Phase
+Phase A — Browser-only web app (single HTML file, no install, no server needed).
+Phase B (future) — Python desktop app with global hotkey + .exe packaging.
+
+## Stack
+- Vanilla HTML/CSS/JS — single `index.html`, no build step, no frameworks
+- Tesseract.js (CDN) — OCR for scanned images (`language: 'fra'`)
+- PDF.js (CDN) — text extraction from typed/digital PDFs
+- mammoth.js (CDN) — text extraction from Word .docx files
+- Claude API (`claude-sonnet-4-20250514`) — French POS extraction + lemmatization
+- Unsplash source URLs — images, no API key needed
+
+## Key Files
+- `index.html` — the entire Phase A application
+- `SPEC.md` — full feature specification (read this first)
+- `CLAUDE.md` — this file
+- `.env` — API keys (NEVER read, NEVER commit, NEVER log)
+- `.claude/agents/` — sub-agent definitions
+
+## Commands
+```
+python -m http.server 8080   # serve locally for testing
+open http://localhost:8080   # view in browser
+```
+
+## Platform
+Windows only. Chrome or Edge. The professor is not technical — no terminal,
+no config files, no API docs. The API key field is the only technical step.
+UI must be operable with one hand (large targets, no tiny buttons, no blocking dialogs).
+
+## Hard Rules
+- NEVER use npm, webpack, React, or any build tool in Phase A
+- NEVER commit or log the API key — it lives in the UI input field only
+- NEVER persist the API key to localStorage, sessionStorage, or cookies
+- ALWAYS test OCR with French text containing accents: é, è, ê, ç, à, û, î, œ
+- ALWAYS keep index.html as one self-contained file
+- Image fetching must work with zero API keys (Unsplash source URLs only)
+- Build tiles with createElement — NEVER innerHTML (XSS safety)
+- All error messages must be in French and shown inline (never alert())
+- When in doubt about a feature, read SPEC.md before asking
+
+## What Claude Gets Wrong on This Project
+
+**Tesseract language pack:** Always `'fra'` — never `'fr'`, never `'french'`.
+
+**Unsplash URL format:**
+```
+https://source.unsplash.com/400x400/?{word}
+```
+No API key. Use the base form of the word as the search term.
+
+**Verb tile display — show BOTH forms:**
+- Large text: surface form as it appears in the text (e.g., "allons")
+- Small muted subtitle: infinitive prefixed with arrow (e.g., "→ aller")
+- Small muted label: "verbe"
+Do NOT show only the base form. Do NOT show only the surface form.
+Claude API handles lemmatization — the JSON response includes both `surface`
+and `base` fields. Use both.
+
+**Noun tile display:**
+- Large text: article + base form (e.g., "la maison")
+- Small muted label: "nom"
+
+**Adjective tile display:**
+- Large text: base form / masculine singular (e.g., "grand")
+- Small muted label: "adjectif"
+
+**Word filtering:** Claude API prompt must exclude auxiliary verbs (être,
+avoir, aller, faire), modals (pouvoir, vouloir, devoir, savoir, mettre,
+prendre), subject pronouns, articles, and common prepositions. These are
+function words — not worth showing tiles for. Max 40 words per session.
+
+**OCR first-use latency:** Tesseract downloads the French pack (~4 MB) on
+first OCR run. Show "Chargement du module OCR français..." during this.
+After first use, the browser caches it permanently.
+
+**Storyboard mode is P1 (not P2):** The professor uses it every class for
+story-reading exercises. Nouns only, in narrative order from the source text.
+
+**Privacy:** Only the extracted text is sent to Claude API. The image never
+leaves the browser. Preserve this property.
+
+## Claude API JSON Contract
+The API call returns an array of objects:
+```json
+[
+  { "surface": "allons", "base": "aller", "type": "verb" },
+  { "surface": "maison", "base": "maison", "article": "la", "type": "noun" },
+  { "surface": "grand",  "base": "grand",  "type": "adjective" }
+]
+```
+`surface` = word as it appears in text. `base` = lemma. `article` = definite
+article for nouns only. `type` = "noun" | "verb" | "adjective".

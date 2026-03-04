@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VisualFrançais</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <!-- CDN Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <style>
+    /* ── Design tokens ── */
+    :root {
+      --noun-color:  #2E7D32;
+      --noun-bg:     #E8F5E9;
+      --verb-color:  #C62828;
+      --verb-bg:     #FFEBEE;
+      --adj-color:   #F57F17;
+      --adj-bg:      #FFF8E1;
+      --ink:         #1A1714;
+      --cream:       #F7F3ED;
+      --card:        #FDFAF6;
+      --muted:       #7A7369;
+      --border:      #E0D8CF;
+      --radius:      10px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ══ HEADER ══ */
+    .app-header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .api-key-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      max-width: 480px;
+    }
+
+    .api-key-group label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .api-key-input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: monospace;
+      font-size: 0.83rem;
+      background: var(--cream);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .api-key-input:focus { border-color: var(--noun-color); }
+
+    /* ══ MAIN ══ */
+    .main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    /* ══ INPUT TABS ══ */
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      padding: 9px 22px;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      background: var(--cream);
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: var(--radius) var(--radius) 0 0;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--ink);
+    }
+
+    .tab-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius) var(--radius) var(--radius);
+      padding: 20px;
+    }
+    .tab-panel.hidden { display: none; }
+
+    .text-input {
+      width: 100%;
+      min-height: 130px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      line-height: 1.65;
+      background: var(--cream);
+      color: var(--ink);
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .text-input:focus { border-color: var(--noun-color); }
+
+    .file-drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 38px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+    .file-drop-zone:hover,
+    .file-drop-zone.drag-over {
+      border-color: var(--noun-color);
+      background: var(--noun-bg);
+    }
+    .drop-icon { font-size: 2.6rem; display: block; margin-bottom: 10px; }
+    .drop-label { font-size: 1rem; font-weight: 600; }
+    .drop-hint  { font-size: 0.88rem; color: var(--muted); margin-top: 4px; }
+    .drop-types { font-size: 0.76rem; color: var(--muted); margin-top: 8px;
+                  letter-spacing: 0.5px; }
+
+    #file-input { display: none; }
+
+    .file-selected {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--noun-color);
+      font-weight: 500;
+      min-height: 1.2em;
+    }
+
+    /* ══ ANALYSER ROW ══ */
+    .analyser-row {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-analyser {
+      align-self: flex-start;
+      padding: 13px 34px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-analyser:hover:not(:disabled) { opacity: 0.82; transform: translateY(-1px); }
+    .btn-analyser:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ══ PROGRESS ══ */
+    .progress-wrap { display: none; }
+    .progress-wrap.visible { display: block; }
+
+    .progress-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--verb-color);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+    .progress-status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-top: 5px;
+    }
+
+    /* ══ ERROR ══ */
+    .error-msg {
+      display: none;
+      background: var(--verb-bg);
+      border: 1px solid #FFCDD2;
+      color: var(--verb-color);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+    .error-msg.visible { display: block; }
+
+    /* ══ OCR PREVIEW ══ */
+    .ocr-preview { margin-top: 16px; }
+    .ocr-preview summary {
+      cursor: pointer;
+      font-size: 0.83rem;
+      color: var(--muted);
+      user-select: none;
+      padding: 4px 0;
+    }
+    .ocr-text {
+      margin-top: 8px;
+      padding: 12px;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: monospace;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      max-height: 180px;
+      overflow-y: auto;
+      color: var(--ink);
+    }
+
+    /* ══ FILTER BAR ══ */
+    .filter-bar {
+      display: none;
+      gap: 8px;
+      margin-top: 30px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-bar.visible { display: flex; }
+
+    .filter-btn {
+      padding: 7px 18px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.87rem;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .filter-btn.f-active-tous {
+      background: var(--ink); color: #fff; border-color: var(--ink);
+    }
+    .filter-btn.f-active-noun {
+      background: var(--noun-bg); color: var(--noun-color); border-color: var(--noun-color);
+    }
+    .filter-btn.f-active-verb {
+      background: var(--verb-bg); color: var(--verb-color); border-color: var(--verb-color);
+    }
+    .filter-btn.f-active-adjective {
+      background: var(--adj-bg); color: var(--adj-color); border-color: var(--adj-color);
+    }
+
+    /* ══ STORYBOARD TOGGLE ══ */
+    .storyboard-toggle-row {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .storyboard-toggle-row.visible { display: flex; }
+
+    .storyboard-toggle-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+    .storyboard-toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--noun-color);
+    }
+
+    /* ══ WORD TILE GRID ══ */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .word-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 16px 14px 14px;
+      border: 2px solid transparent;
+      border-radius: var(--radius);
+      background: var(--card);
+      cursor: pointer;
+      text-align: left;
+      font-family: 'DM Sans', sans-serif;
+      min-height: 80px;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .word-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.11);
+    }
+    .word-tile.noun      { border-color: var(--noun-color); background: var(--noun-bg); }
+    .word-tile.verb      { border-color: var(--verb-color); background: var(--verb-bg); }
+    .word-tile.adjective { border-color: var(--adj-color);  background: var(--adj-bg);  }
+
+    .word-tile.hidden { display: none; }
+
+    .tile-main {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      word-break: break-word;
+      color: var(--ink);
+    }
+    .tile-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 3px;
+      font-style: italic;
+    }
+    .tile-label {
+      margin-top: 8px;
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+    }
+    .word-tile.noun      .tile-label { color: var(--noun-color); }
+    .word-tile.verb      .tile-label { color: var(--verb-color); }
+    .word-tile.adjective .tile-label { color: var(--adj-color);  }
+
+    /* ══ EMPTY STATE ══ */
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      grid-column: 1 / -1;
+    }
+    .empty-state.visible { display: block; }
+
+    /* ══ STORYBOARD SECTION ══ */
+    .storyboard-section {
+      display: none;
+      margin-top: 36px;
+    }
+    .storyboard-section.visible { display: block; }
+
+    .storyboard-heading {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    .storyboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .storyboard-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .storyboard-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.11);
+    }
+    .storyboard-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+    .storyboard-card-label {
+      padding: 10px 12px;
+      text-align: center;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* ══ IMAGE MODAL ══ */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.82);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 700px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px 24px 24px;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: var(--muted);
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+    .modal-close:hover { background: var(--cream); }
+
+    .modal-header {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .modal-word {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .modal-badge {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .modal-badge.noun      { background: var(--noun-bg); color: var(--noun-color); }
+    .modal-badge.verb      { background: var(--verb-bg); color: var(--verb-color); }
+    .modal-badge.adjective { background: var(--adj-bg);  color: var(--adj-color);  }
+
+    .modal-images {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .modal-images { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .modal-img-link {
+      display: block;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: 8px;
+      cursor: zoom-in;
+      background: var(--cream);
+    }
+    .modal-img-link img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.25s;
+    }
+    .modal-img-link img.img-loading { opacity: 0.25; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     HEADER
+════════════════════════════════════════ -->
+<header class="app-header">
+  <div class="app-title">VisualFrançais</div>
+  <div class="api-key-group">
+    <label for="api-key">Clé API Anthropic</label>
+    <input
+      type="password"
+      id="api-key"
+      class="api-key-input"
+      placeholder="sk-ant-..."
+      autocomplete="off"
+      spellcheck="false"
+    >
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════
+     MAIN
+════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- INPUT TABS -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-btn-text" onclick="switchTab('text')">Texte</button>
+    <button class="tab-btn"        id="tab-btn-file" onclick="switchTab('file')">Fichier</button>
+  </div>
+
+  <!-- Tab: Texte -->
+  <div class="tab-panel" id="panel-text">
+    <textarea
+      id="text-input"
+      class="text-input"
+      placeholder="Collez votre texte français ici..."
+      rows="6"
+    ></textarea>
+  </div>
+
+  <!-- Tab: Fichier -->
+  <div class="tab-panel hidden" id="panel-file">
+    <div class="file-drop-zone" id="drop-zone"
+         onclick="document.getElementById('file-input').click()">
+      <span class="drop-icon">📄</span>
+      <span class="drop-label">Cliquez pour choisir un fichier</span>
+      <p class="drop-hint">ou faites glisser un fichier ici</p>
+      <p class="drop-types">JPG &nbsp;·&nbsp; PNG &nbsp;·&nbsp; WEBP &nbsp;·&nbsp; PDF &nbsp;·&nbsp; DOCX &nbsp;·&nbsp; TXT</p>
+    </div>
+    <input
+      type="file"
+      id="file-input"
+      accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.txt,
+              image/jpeg,image/png,image/webp,
+              application/pdf,
+              application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+              text/plain"
+    >
+    <div class="file-selected" id="file-selected"></div>
+  </div>
+
+  <!-- ANALYSER ROW -->
+  <div class="analyser-row">
+    <button class="btn-analyser" id="btn-analyser" onclick="handleAnalyser()">
+      Analyser
+    </button>
+
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-status" id="progress-status"></div>
+    </div>
+
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <!-- OCR PREVIEW (collapsible, hidden until an image is parsed) -->
+  <details class="ocr-preview" id="ocr-preview" style="display:none">
+    <summary>Texte extrait (OCR)</summary>
+    <div class="ocr-text" id="ocr-text"></div>
+  </details>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar" id="filter-bar">
+    <button class="filter-btn f-active-tous" id="filter-tous"       onclick="applyFilter('tous')">Tous</button>
+    <button class="filter-btn"               id="filter-noms"       onclick="applyFilter('noun')">Noms</button>
+    <button class="filter-btn"               id="filter-verbes"     onclick="applyFilter('verb')">Verbes</button>
+    <button class="filter-btn"               id="filter-adjectifs"  onclick="applyFilter('adjective')">Adjectifs</button>
+  </div>
+
+  <!-- STORYBOARD TOGGLE -->
+  <div class="storyboard-toggle-row" id="storyboard-toggle-row">
+    <label>
+      <input type="checkbox" id="storyboard-toggle" onchange="toggleStoryboard()">
+      Mode histoire
+    </label>
+  </div>
+
+  <!-- WORD TILE GRID -->
+  <div class="tile-grid" id="tile-grid"></div>
+  <div class="empty-state" id="empty-state">Aucun mot à afficher pour ce filtre.</div>
+
+  <!-- STORYBOARD SECTION -->
+  <section class="storyboard-section" id="storyboard-section">
+    <div class="storyboard-heading">Mode histoire — Noms en ordre narratif</div>
+    <div class="storyboard-grid" id="storyboard-grid"></div>
+  </section>
+
+</main>
+
+<!-- ════════════════════════════════════════
+     IMAGE MODAL
+════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal-box" id="modal-box">
+    <button class="modal-close" onclick="closeModal()" aria-label="Fermer">✕</button>
+    <div class="modal-header">
+      <span class="modal-word" id="modal-word"></span>
+      <span class="modal-badge" id="modal-badge"></span>
+    </div>
+    <div class="modal-images" id="modal-images"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let currentWords  = [];   // Array of {surface, base, type, article}
+let currentTab    = 'text';
+let selectedFile  = null;
+let isProcessing  = false;
+
+// ─────────────────────────────────────────
+// CLAUDE API — SYSTEM PROMPT
+// Returns {surface, base, type, article} per word.
+// ─────────────────────────────────────────
+const SYSTEM_PROMPT =
+`You are a French vocabulary extractor. Your entire response must be a single JSON array and nothing else — no prose, no markdown, no code fences, no comments before or after. The first character of your response must be '[' and the last must be ']'.
+
+Each item must have exactly these four fields:
+- "surface": the word exactly as it appears in the source text
+- "base": the canonical form (infinitive for verbs; masculine singular for adjectives; singular for nouns)
+- "type": exactly one of "noun", "verb", or "adjective"
+- "article": for nouns only — "le", "la", "l'" or "les". Empty string for verbs and adjectives.
+
+Rules:
+- Skip all function words: articles, pronouns, prepositions, conjunctions, numbers.
+- Skip auxiliary verbs and ALL their conjugated forms: être (est, sont, était, été, sera…), avoir (a, ont, avait, eu, aura…), aller (va, vont, allait, allé…), faire (fait, font, faisait, fait…).
+- Skip modal and support verbs and ALL their conjugated forms: pouvoir, vouloir, devoir, savoir, mettre, prendre.
+- Skip subject pronouns: je, tu, il, elle, on, nous, vous, ils, elles.
+- Skip proper nouns (names of people, cities, months, days of the week).
+- Deduplicate: if the same base form appears multiple times, include it once using the surface form from its first occurrence.
+- Maximum 40 words total. Pick the most interesting and varied content words.
+- For verbs: surface = conjugated form as written in the text; base = infinitive.
+- For nouns: surface = form as written; base = singular; include the correct definite article.
+- For adjectives: surface = form as written; base = masculine singular.`;
+
+// ─────────────────────────────────────────
+// TAB SWITCHING
+// ─────────────────────────────────────────
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('panel-text').classList.toggle('hidden', tab !== 'text');
+  document.getElementById('panel-file').classList.toggle('hidden', tab !== 'file');
+  document.getElementById('tab-btn-text').classList.toggle('active', tab === 'text');
+  document.getElementById('tab-btn-file').classList.toggle('active', tab === 'file');
+  clearError();
+}
+
+// ─────────────────────────────────────────
+// FILE SELECTION (input + drag-and-drop)
+// ─────────────────────────────────────────
+document.getElementById('file-input').addEventListener('change', function () {
+  if (this.files.length > 0) {
+    selectedFile = this.files[0];
+    document.getElementById('file-selected').textContent = '\u{1F4CE} ' + selectedFile.name;
+  }
+});
+
+(function initDragDrop() {
+  const zone = document.getElementById('drop-zone');
+  zone.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    zone.classList.add('drag-over');
+  });
+  zone.addEventListener('dragleave', function () {
+    zone.classList.remove('drag-over');
+  });
+  zone.addEventListener('drop', function (e) {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    if (e.dataTransfer.files.length > 0) {
+      selectedFile = e.dataTransfer.files[0];
+      document.getElementById('file-selected').textContent =
+        '\u{1F4CE} ' + selectedFile.name;
+    }
+  });
+})();
+
+// ─────────────────────────────────────────
+// PROGRESS & STATUS
+// ─────────────────────────────────────────
+function showProgress(msg, pct) {
+  document.getElementById('progress-wrap').classList.add('visible');
+  document.getElementById('progress-status').textContent = msg;
+  if (pct !== undefined) {
+    document.getElementById('progress-fill').style.width = pct + '%';
+  }
+}
+
+function updateOcrProgress(pct) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-status').textContent =
+    'OCR en cours\u2026 ' + pct + '%';
+}
+
+function hideProgress() {
+  document.getElementById('progress-wrap').classList.remove('visible');
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('progress-status').textContent = '';
+}
+
+// ─────────────────────────────────────────
+// ERROR DISPLAY
+// ─────────────────────────────────────────
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+function clearError() {
+  const el = document.getElementById('error-msg');
+  el.textContent = '';
+  el.classList.remove('visible');
+}
+
+// ─────────────────────────────────────────
+// FILE READERS (promise wrappers)
+// ─────────────────────────────────────────
+function readAsDataURL(file) {
+  return new Promise(function (resolve, reject) {
+    const r = new FileReader();
+    r.onload  = function (e) { resolve(e.target.result); };
+    r.onerror = function ()  { reject(new Error('Impossible de lire le fichier.')); };
+    r.readAsDataURL(file);
+  });
+}
+
+function readAsArrayBuffer(file) {
+  return new Promise(function (resolve, reject) {
+    const r = new FileReader();
+    r.onload  = function (e) { resolve(e.target.result); };
+    r.onerror = function ()  { reject(new Error('Impossible de lire le fichier.')); };
+    r.readAsArrayBuffer(file);
+  });
+}
+
+function readAsText(file) {
+  return new Promise(function (resolve, reject) {
+    const r = new FileReader();
+    r.onload  = function (e) { resolve(e.target.result); };
+    r.onerror = function ()  { reject(new Error('Impossible de lire le fichier.')); };
+    r.readAsText(file, 'UTF-8');
+  });
+}
+
+// ─────────────────────────────────────────
+// OCR — Tesseract.js  (language MUST be 'fra')
+// ─────────────────────────────────────────
+async function runOCR(file) {
+  showProgress('Chargement du module OCR français\u2026', 0);
+  const dataUrl = await readAsDataURL(file);
+
+  const result = await Tesseract.recognize(dataUrl, 'fra', {
+    logger: function (m) {
+      if (m.status === 'recognizing text') {
+        updateOcrProgress(Math.round(m.progress * 100));
+      } else if (
+        m.status === 'loading tesseract core' ||
+        m.status === 'initializing tesseract' ||
+        m.status === 'loading language traineddata' ||
+        m.status === 'initializing api'
+      ) {
+        showProgress('Chargement du module OCR français\u2026', 0);
+      }
+    }
+  });
+
+  const text = result.data.text.replace(/\0/g, '').trim();
+  if (!text) throw new Error('NO_TEXT_DETECTED');
+  return text;
+}
+
+// ─────────────────────────────────────────
+// PDF — PDF.js
+// ─────────────────────────────────────────
+async function parsePDF(file) {
+  showProgress('Lecture du PDF\u2026', 40);
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const ab  = await readAsArrayBuffer(file);
+  const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+  const pages = [];
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page    = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    pages.push(content.items.map(function (it) { return it.str; }).join(' '));
+    showProgress('Lecture du PDF\u2026', Math.round((i / pdf.numPages) * 80));
+  }
+
+  const text = pages.join('\n').replace(/\0/g, '').replace(/ {2,}/g, ' ').trim();
+  if (!text) throw new Error('NO_TEXT_DETECTED');
+  return text;
+}
+
+// ─────────────────────────────────────────
+// DOCX — mammoth.js
+// ─────────────────────────────────────────
+async function parseDocx(file) {
+  showProgress('Lecture du document Word\u2026', 40);
+  const ab     = await readAsArrayBuffer(file);
+  const result = await mammoth.extractRawText({ arrayBuffer: ab });
+  const text   = result.value.replace(/\0/g, '').replace(/ {2,}/g, ' ').trim();
+  if (!text) throw new Error('NO_TEXT_DETECTED');
+  return text;
+}
+
+// ─────────────────────────────────────────
+// FILE ROUTER
+// ─────────────────────────────────────────
+async function parseFile(file) {
+  const name = file.name.toLowerCase();
+  const mime = file.type;
+
+  const isImage = mime.startsWith('image/') ||
+    name.endsWith('.jpg') || name.endsWith('.jpeg') ||
+    name.endsWith('.png') || name.endsWith('.webp');
+
+  const isPDF  = mime === 'application/pdf' || name.endsWith('.pdf');
+
+  const isDocx = mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    name.endsWith('.docx');
+
+  const isTxt  = mime === 'text/plain' || name.endsWith('.txt');
+
+  if (isImage) return await runOCR(file);
+  if (isPDF)   return await parsePDF(file);
+  if (isDocx)  return await parseDocx(file);
+  if (isTxt)   return await readAsText(file);
+
+  throw new Error('UNSUPPORTED_FILE_TYPE');
+}
+
+// ─────────────────────────────────────────
+// JSON EXTRACTION HELPER
+// Walks the string bracket-by-bracket to find the first complete [...] array.
+// Safer than a greedy regex when Claude adds explanation text around the JSON.
+// ─────────────────────────────────────────
+function extractFirstJsonArray(text) {
+  const start = text.indexOf('[');
+  if (start === -1) return null;
+  let depth    = 0;
+  let inString = false;
+  let escape   = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (escape)              { escape = false; continue; }
+    if (c === '\\' && inString) { escape = true;  continue; }
+    if (c === '"')           { inString = !inString; continue; }
+    if (!inString) {
+      if      (c === '[') depth++;
+      else if (c === ']') { depth--; if (depth === 0) return text.slice(start, i + 1); }
+    }
+  }
+  return null; // unmatched bracket — malformed response
+}
+
+// ─────────────────────────────────────────
+// CLAUDE API — WORD EXTRACTION
+// ─────────────────────────────────────────
+async function extractFrenchWords(text, apiKey) {
+  if (!apiKey || !apiKey.trim()) throw new Error('API_KEY_MISSING');
+
+  const truncated = text.substring(0, 3000);
+  const userMsg   = 'Extract French vocabulary from this text:\n\n' + truncated;
+
+  const response = await fetch('/api/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type':      'application/json',
+      'x-api-key':         apiKey.trim(),
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model:      'claude-sonnet-4-20250514',
+      max_tokens: 1500,
+      system:     SYSTEM_PROMPT,
+      messages:   [
+        { role: 'user',      content: userMsg },
+        { role: 'assistant', content: '['     }  // prefill forces JSON array start
+      ]
+    })
+  });
+
+  if (!response.ok) {
+    let errData = {};
+    try { errData = await response.json(); } catch (_) { /* ignore */ }
+    if (response.status === 401) throw new Error('API_KEY_INVALID');
+    throw new Error(errData.error && errData.error.message
+      ? errData.error.message : 'API_CALL_FAILED');
+  }
+
+  const data = await response.json();
+  // The API returns only the COMPLETION after our '[' prefill.
+  // Reconstruct the full array by prepending '['.
+  const completion = data.content[0].text.trim();
+  const raw        = completion.startsWith('[') ? completion : '[' + completion;
+
+  // Strip any stray markdown fences (defensive)
+  const clean = raw.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+
+  let parsed;
+  try {
+    parsed = JSON.parse(clean);
+  } catch (_) {
+    // Fallback: bracket-depth extraction of the first complete JSON array.
+    // This handles cases where Claude prefixes/suffixes explanation text.
+    const extracted = extractFirstJsonArray(clean);
+    if (extracted !== null) {
+      try { parsed = JSON.parse(extracted); }
+      catch (_) { throw new Error('PARSE_FAILED'); }
+    } else {
+      throw new Error('PARSE_FAILED');
+    }
+  }
+
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error('NO_WORDS_FOUND');
+  }
+  return parsed;
+}
+
+// ─────────────────────────────────────────
+// TILE FACTORY  (createElement only — never innerHTML with user data)
+// ─────────────────────────────────────────
+function createWordTile(word) {
+  const btn = document.createElement('button');
+  btn.className    = 'word-tile ' + word.type;
+  btn.dataset.type = word.type;
+  btn.dataset.word = word.base;
+
+  // Main display text
+  const main = document.createElement('span');
+  main.className = 'tile-main';
+  if (word.type === 'noun') {
+    main.textContent = (word.article ? word.article + '\u00A0' : '') + word.base;
+  } else if (word.type === 'verb') {
+    main.textContent = word.surface;
+  } else {
+    // adjective
+    main.textContent = word.base;
+  }
+  btn.appendChild(main);
+
+  // Verb subtitle: show infinitive only when different from surface
+  if (word.type === 'verb' && word.base && word.base !== word.surface) {
+    const sub = document.createElement('span');
+    sub.className   = 'tile-sub';
+    sub.textContent = '\u2192 ' + word.base;
+    btn.appendChild(sub);
+  }
+
+  // Type label
+  const lbl = document.createElement('span');
+  lbl.className   = 'tile-label';
+  lbl.textContent = word.type === 'noun' ? 'nom'
+                  : word.type === 'verb' ? 'verbe'
+                  : 'adjectif';
+  btn.appendChild(lbl);
+
+  btn.addEventListener('click', function () { openImageModal(word); });
+  return btn;
+}
+
+// ─────────────────────────────────────────
+// RENDER TILE GRID
+// ─────────────────────────────────────────
+function renderTiles(words) {
+  const grid = document.getElementById('tile-grid');
+  // Clear safely
+  while (grid.firstChild) grid.removeChild(grid.firstChild);
+
+  words.forEach(function (w) { grid.appendChild(createWordTile(w)); });
+
+  document.getElementById('filter-bar').classList.add('visible');
+  document.getElementById('storyboard-toggle-row').classList.add('visible');
+  applyFilter('tous');
+}
+
+// ─────────────────────────────────────────
+// FILTER BAR
+// ─────────────────────────────────────────
+function applyFilter(type) {
+  const tiles = document.querySelectorAll('.word-tile');
+  tiles.forEach(function (tile) {
+    const show = (type === 'tous') || (tile.dataset.type === type);
+    tile.classList.toggle('hidden', !show);
+  });
+
+  // Update active states
+  document.getElementById('filter-tous').className =
+    'filter-btn' + (type === 'tous'      ? ' f-active-tous'      : '');
+  document.getElementById('filter-noms').className =
+    'filter-btn' + (type === 'noun'      ? ' f-active-noun'      : '');
+  document.getElementById('filter-verbes').className =
+    'filter-btn' + (type === 'verb'      ? ' f-active-verb'      : '');
+  document.getElementById('filter-adjectifs').className =
+    'filter-btn' + (type === 'adjective' ? ' f-active-adjective' : '');
+
+  // Empty state
+  const visible = Array.from(tiles).filter(function (t) {
+    return !t.classList.contains('hidden');
+  });
+  document.getElementById('empty-state').classList.toggle(
+    'visible', visible.length === 0 && tiles.length > 0
+  );
+}
+
+// ─────────────────────────────────────────
+// STORYBOARD MODE
+// ─────────────────────────────────────────
+function toggleStoryboard() {
+  const on      = document.getElementById('storyboard-toggle').checked;
+  const section = document.getElementById('storyboard-section');
+  if (on) {
+    section.classList.add('visible');
+    renderStoryboard(currentWords);
+  } else {
+    section.classList.remove('visible');
+  }
+}
+
+function renderStoryboard(words) {
+  const grid  = document.getElementById('storyboard-grid');
+  while (grid.firstChild) grid.removeChild(grid.firstChild);
+
+  const nouns = words.filter(function (w) { return w.type === 'noun'; });
+
+  nouns.forEach(function (noun) {
+    const card  = document.createElement('div');
+    card.className = 'storyboard-card';
+
+    const img = document.createElement('img');
+    const enc = encodeURIComponent(noun.base);
+    const phCard = 'https://placehold.co/400x300/EDE8DF/999?text=' + enc;
+    img.src     = phCard;  // placeholder until async load below
+    img.alt     = noun.base;
+    img.loading = 'lazy';
+    img.onerror = function () { img.src = phCard; };
+    // Fetch one Wikimedia image for the storyboard card
+    fetchWikimediaImages(noun.base, 1).then(function (urls) {
+      if (urls.length > 0) img.src = urls[0];
+    });
+
+    const lbl = document.createElement('div');
+    lbl.className   = 'storyboard-card-label';
+    lbl.textContent = (noun.article ? noun.article + '\u00A0' : '') + noun.base;
+
+    card.appendChild(img);
+    card.appendChild(lbl);
+    card.addEventListener('click', function () { openImageModal(noun); });
+    grid.appendChild(card);
+  });
+}
+
+// ─────────────────────────────────────────
+// IMAGE FETCHING — Wikimedia Commons
+// Free, no API key, CORS-enabled (origin=*).
+// Returns up to `count` thumbnail URLs for a search term.
+// ─────────────────────────────────────────
+async function fetchWikimediaImages(searchTerm, count) {
+  const enc = encodeURIComponent(searchTerm);
+  const url =
+    'https://commons.wikimedia.org/w/api.php' +
+    '?action=query&generator=search' +
+    '&gsrsearch=' + enc +
+    '&gsrnamespace=6' +           // namespace 6 = Files
+    '&prop=imageinfo' +
+    '&iiprop=url' +
+    '&iiurlwidth=400' +           // request 400px thumbnail
+    '&format=json&origin=*' +
+    '&gsrlimit=' + (count * 3);  // fetch extra to allow for filtering
+
+  try {
+    const r    = await fetch(url);
+    const data = await r.json();
+    const pages = data.query && data.query.pages ? data.query.pages : {};
+
+    return Object.values(pages)
+      .filter(function (p) {
+        return p.imageinfo && p.imageinfo[0] &&
+               (p.imageinfo[0].thumburl || p.imageinfo[0].url);
+      })
+      .map(function (p) {
+        return p.imageinfo[0].thumburl || p.imageinfo[0].url;
+      })
+      .filter(function (u) {
+        // Keep only raster image formats (skip SVG, PDF, OGG, etc.)
+        return /\.(jpe?g|png|gif|webp)/i.test(u.split('?')[0]);
+      })
+      .slice(0, count);
+  } catch (_) {
+    return [];
+  }
+}
+
+// ─────────────────────────────────────────
+// IMAGE MODAL
+// Opens immediately with placeholders, then loads real images async.
+// A loadId guards against stale updates when the modal is closed/reopened.
+// ─────────────────────────────────────────
+let _modalLoadId = 0;
+
+async function openImageModal(word) {
+  const myLoadId = ++_modalLoadId;
+
+  const overlay   = document.getElementById('modal-overlay');
+  const wordEl    = document.getElementById('modal-word');
+  const badgeEl   = document.getElementById('modal-badge');
+  const imagesEl  = document.getElementById('modal-images');
+
+  // Header text
+  if (word.type === 'noun') {
+    wordEl.textContent = (word.article ? word.article + '\u00A0' : '') + word.base;
+  } else if (word.type === 'verb') {
+    wordEl.textContent = word.surface +
+      (word.base && word.base !== word.surface ? ' (\u2192\u00A0' + word.base + ')' : '');
+  } else {
+    wordEl.textContent = word.base;
+  }
+
+  badgeEl.className   = 'modal-badge ' + word.type;
+  badgeEl.textContent = word.type === 'noun' ? 'nom'
+                      : word.type === 'verb' ? 'verbe'
+                      : 'adjectif';
+
+  // Clear previous images
+  while (imagesEl.firstChild) imagesEl.removeChild(imagesEl.firstChild);
+
+  const enc = encodeURIComponent(word.base);
+  const placeholder = 'https://placehold.co/400x400/EDE8DF/999?text=' + enc;
+
+  // Build 6 slots with placeholders immediately so the modal opens fast
+  const slots = [];
+  for (let i = 0; i < 6; i++) {
+    const a = document.createElement('a');
+    a.className = 'modal-img-link';
+    a.href      = '#';
+    a.target    = '_blank';
+    a.rel       = 'noopener noreferrer';
+
+    const img = document.createElement('img');
+    img.src       = placeholder;
+    img.alt       = word.base;
+    img.className = 'img-loading';
+
+    a.appendChild(img);
+    imagesEl.appendChild(a);
+    slots.push({ a, img });
+  }
+
+  overlay.classList.add('open');
+  document.addEventListener('keydown', handleEscape);
+
+  // Fetch real images in the background
+  const urls = await fetchWikimediaImages(word.base, 6);
+  if (_modalLoadId !== myLoadId) return; // modal was closed/reopened — discard
+
+  urls.forEach(function (url, i) {
+    if (i >= slots.length) return;
+    const a   = slots[i].a;
+    const img = slots[i].img;
+    a.href = url;
+    img.onload  = function () { this.classList.remove('img-loading'); };
+    img.onerror = function () {
+      this.classList.remove('img-loading');
+      this.src = placeholder;
+      a.href   = placeholder;
+    };
+    img.src = url;
+  });
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.removeEventListener('keydown', handleEscape);
+}
+
+function handleEscape(e) {
+  if (e.key === 'Escape') closeModal();
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+// ─────────────────────────────────────────
+// MAIN ORCHESTRATOR
+// ─────────────────────────────────────────
+async function handleAnalyser() {
+  if (isProcessing) return;
+  clearError();
+
+  // Guard: API key
+  const apiKey = document.getElementById('api-key').value;
+  if (!apiKey || !apiKey.trim()) {
+    showError('Veuillez entrer votre cl\u00E9 API Anthropic.');
+    return;
+  }
+
+  // Reset UI
+  document.getElementById('filter-bar').classList.remove('visible');
+  document.getElementById('storyboard-toggle-row').classList.remove('visible');
+  document.getElementById('storyboard-section').classList.remove('visible');
+  document.getElementById('storyboard-toggle').checked = false;
+  document.getElementById('ocr-preview').style.display = 'none';
+  document.getElementById('empty-state').classList.remove('visible');
+  const grid = document.getElementById('tile-grid');
+  while (grid.firstChild) grid.removeChild(grid.firstChild);
+  currentWords = [];
+
+  isProcessing = true;
+  document.getElementById('btn-analyser').disabled = true;
+  let success = false;
+
+  try {
+    let text = '';
+
+    // ── Get text ──────────────────────────────
+    if (currentTab === 'text') {
+      text = document.getElementById('text-input').value.trim();
+      if (!text) {
+        showError('Veuillez entrer du texte avant de cliquer sur Analyser.');
+        return;
+      }
+
+    } else {
+      // File tab
+      if (!selectedFile) {
+        showError('Veuillez choisir un fichier.');
+        return;
+      }
+
+      try {
+        text = await parseFile(selectedFile);
+      } catch (parseErr) {
+        if (parseErr.message === 'NO_TEXT_DETECTED') {
+          showError('Aucun texte d\u00E9tect\u00E9. Essayez une image plus nette.');
+        } else if (parseErr.message === 'UNSUPPORTED_FILE_TYPE') {
+          showError('Format de fichier non support\u00E9. Utilisez JPG, PNG, WEBP, PDF, DOCX ou TXT.');
+        } else {
+          showError('Erreur lors de la lecture du fichier. R\u00E9essayez.');
+        }
+        return;
+      }
+
+      // Show extracted-text preview (label varies by file type)
+      const ocrTextEl = document.getElementById('ocr-text');
+      ocrTextEl.textContent = text;
+      const fname = selectedFile.name.toLowerCase();
+      const isPDF  = fname.endsWith('.pdf');
+      const isDocx = fname.endsWith('.docx');
+      const previewLabel = isPDF  ? 'Texte extrait (PDF)'
+                         : isDocx ? 'Texte extrait (Word)'
+                         : 'Texte extrait (OCR)';
+      document.querySelector('#ocr-preview summary').textContent = previewLabel;
+      document.getElementById('ocr-preview').style.display = 'block';
+    }
+
+    // Clean text
+    text = text.replace(/\0/g, '').replace(/ {2,}/g, ' ').trim();
+
+    // ── Call Claude API ───────────────────────
+    showProgress('Extraction des mots\u2026', 95);
+
+    let words;
+    try {
+      words = await extractFrenchWords(text, apiKey);
+    } catch (apiErr) {
+      if (apiErr instanceof TypeError) {
+        showError('Erreur r\u00E9seau. V\u00E9rifiez votre connexion internet et r\u00E9essayez.');
+      } else if (apiErr.message === 'API_KEY_MISSING' ||
+                 apiErr.message === 'API_KEY_INVALID') {
+        showError('Cl\u00E9 API invalide. V\u00E9rifiez votre cl\u00E9 Anthropic et r\u00E9essayez.');
+      } else if (apiErr.message === 'NO_WORDS_FOUND') {
+        showError('Aucun mot trouv\u00E9 dans ce texte.');
+      } else if (apiErr.message === 'PARSE_FAILED') {
+        showError('R\u00E9ponse API inattendue. R\u00E9essayez.');
+      } else {
+        showError('Erreur API. V\u00E9rifiez votre cl\u00E9 et r\u00E9essayez.');
+      }
+      return;
+    }
+
+    if (!words || words.length === 0) {
+      showError('Aucun mot trouv\u00E9 dans ce texte.');
+      return;
+    }
+
+    currentWords = words;
+    showProgress('Termin\u00E9 \u2713 \u2014 ' + words.length + ' mots trouv\u00E9s', 100);
+    renderTiles(words);
+    success = true;
+
+  } finally {
+    isProcessing = false;
+    document.getElementById('btn-analyser').disabled = false;
+    // On success: keep the completion message for 2.5s then clear.
+    // On error: hide progress immediately so the error message is unobstructed.
+    if (success) {
+      setTimeout(hideProgress, 2500);
+    } else {
+      hideProgress();
+    }
+  }
+}
+</script>
+</body>
+</html>
