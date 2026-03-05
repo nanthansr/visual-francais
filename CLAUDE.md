@@ -49,6 +49,7 @@ UI must be operable with one hand (large targets, no tiny buttons, no blocking d
 - Build tiles with createElement — NEVER innerHTML (XSS safety)
 - All error messages must be in French and shown inline (never alert())
 - When in doubt about a feature, read SPEC.md before asking
+- Always update DEVLOG.md at the end of every session. Write in Nandy's casual voice. No jargon. Be honest about what broke.
 
 ## What Claude Gets Wrong on This Project
 
