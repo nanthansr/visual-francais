@@ -1094,8 +1094,10 @@ function renderStoryboard(words) {
 // ─────────────────────────────────────────
 function getGeneratedImageUrls(prompt, count) {
   const enc     = encodeURIComponent(prompt);
+  const key     = (typeof CONFIG !== 'undefined' && CONFIG.POLLINATIONS_KEY) ? CONFIG.POLLINATIONS_KEY : '';
   const baseUrl = 'https://gen.pollinations.ai/image/' + enc +
-                  '?width=400&height=400&model=flux&safe=true';
+                  '?width=400&height=400&model=flux&safe=true' +
+                  (key ? '&key=' + key : '');
   return Array.from({ length: count }, function (_, i) {
     return baseUrl + '&seed=' + (Math.floor(Math.random() * 1000000) + i * 1000);
   });
@@ -1168,7 +1170,6 @@ async function openImageModal(word) {
     a.href = url;
     img.onload  = function () { this.classList.remove('img-loading'); };
     img.onerror = function () {
-      console.error('Pollinations failed for URL:', url);
       this.classList.remove('img-loading');
       this.src = placeholder;
       a.href   = placeholder;
