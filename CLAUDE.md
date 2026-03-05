@@ -16,7 +16,7 @@ Phase B (future) — Python desktop app with global hotkey + .exe packaging.
 - PDF.js (CDN) — text extraction from typed/digital PDFs
 - mammoth.js (CDN) — text extraction from Word .docx files
 - Claude API (`claude-sonnet-4-20250514`) — French POS extraction + lemmatization
-- Unsplash source URLs — images, no API key needed
+- Pollinations.ai — AI image generation, free, no API key, no CORS issues
 
 ## Key Files
 - `index.html` — the entire Phase A application
@@ -42,7 +42,7 @@ UI must be operable with one hand (large targets, no tiny buttons, no blocking d
 - NEVER persist the API key to localStorage, sessionStorage, or cookies
 - ALWAYS test OCR with French text containing accents: é, è, ê, ç, à, û, î, œ
 - ALWAYS keep index.html as one self-contained file
-- Image fetching must work with zero API keys (Unsplash source URLs only)
+- Images are generated via Pollinations.ai — zero API keys, zero stock photo issues
 - Build tiles with createElement — NEVER innerHTML (XSS safety)
 - All error messages must be in French and shown inline (never alert())
 - When in doubt about a feature, read SPEC.md before asking
@@ -51,11 +51,12 @@ UI must be operable with one hand (large targets, no tiny buttons, no blocking d
 
 **Tesseract language pack:** Always `'fra'` — never `'fr'`, never `'french'`.
 
-**Unsplash URL format:**
-```
-https://source.unsplash.com/400x400/?{word}
-```
-No API key. Use the base form of the word as the search term.
+**Images are generated, not fetched:** The Claude API response includes a `"prompt"` field
+— a tailored English image generation prompt for each word (e.g. for "boulanger":
+`"french baker pulling fresh baguettes from stone oven, warm bakery, photorealistic, no text, no watermark"`).
+`getGeneratedImageUrls(word.prompt || word.base, count)` builds Pollinations.ai URLs.
+Each of the 6 modal slots uses a different random seed for variation.
+Never revert to Wikimedia Commons or Openverse — both returned inappropriate content in testing.
 
 **Verb tile display — show BOTH forms:**
 - Large text: surface form as it appears in the text (e.g., "allons")
@@ -92,10 +93,13 @@ leaves the browser. Preserve this property.
 The API call returns an array of objects:
 ```json
 [
-  { "surface": "allons", "base": "aller", "type": "verb" },
-  { "surface": "maison", "base": "maison", "article": "la", "type": "noun" },
-  { "surface": "grand",  "base": "grand",  "type": "adjective" }
+  { "surface": "allons", "base": "aller",   "type": "verb",      "article": "",   "prompt": "person happily walking along a sunny french street, photorealistic, no text, no watermark" },
+  { "surface": "maison", "base": "maison",  "type": "noun",      "article": "la", "prompt": "charming french cottage with flower window boxes, sunny day, photorealistic, no text, no watermark" },
+  { "surface": "grand",  "base": "grand",   "type": "adjective", "article": "",   "prompt": "tall impressive cathedral towering over a small french town, photorealistic, no text, no watermark" }
 ]
 ```
-`surface` = word as it appears in text. `base` = lemma. `article` = definite
-article for nouns only. `type` = "noun" | "verb" | "adjective".
+`surface` = word as it appears in text. `base` = lemma (always singular for nouns).
+`article` = **singular** definite article only: "le", "la", "l'" — never "les".
+`type` = "noun" | "verb" | "adjective".
+`prompt` = English image generation prompt passed to `getGeneratedImageUrls()`. Always ends
+with "photorealistic, no text, no watermark". Always classroom-safe.
