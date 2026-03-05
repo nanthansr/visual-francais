@@ -2,5 +2,6 @@ node_modules/
 test-results/
 tests/screenshots/
 .env
+config.js
 *.pyc
 __pycache__/

@@ -20,9 +20,10 @@ Phase B (future) — Python desktop app with global hotkey + .exe packaging.
 
 ## Key Files
 - `index.html` — the entire Phase A application
+- `config.js` — API keys (gitignored, NEVER commit, NEVER log)
+- `config.example.js` — committed template showing structure with empty keys
 - `SPEC.md` — full feature specification (read this first)
 - `CLAUDE.md` — this file
-- `.env` — API keys (NEVER read, NEVER commit, NEVER log)
 - `.claude/agents/` — sub-agent definitions
 
 ## Commands
@@ -38,8 +39,10 @@ UI must be operable with one hand (large targets, no tiny buttons, no blocking d
 
 ## Hard Rules
 - NEVER use npm, webpack, React, or any build tool in Phase A
-- NEVER commit or log the API key — it lives in the UI input field only
-- NEVER persist the API key to localStorage, sessionStorage, or cookies
+- NEVER commit or log API keys — they live in config.js (gitignored) only
+- NEVER persist API keys to localStorage, sessionStorage, or cookies
+- API keys are loaded via `<script src="config.js">` as `CONFIG.ANTHROPIC_KEY` and `CONFIG.POLLINATIONS_KEY`
+- There is NO key input field in the UI — keys come from config.js exclusively
 - ALWAYS test OCR with French text containing accents: é, è, ê, ç, à, û, î, œ
 - ALWAYS keep index.html as one self-contained file
 - Images are generated via Pollinations.ai — zero API keys, zero stock photo issues
@@ -52,9 +55,15 @@ UI must be operable with one hand (large targets, no tiny buttons, no blocking d
 **Tesseract language pack:** Always `'fra'` — never `'fr'`, never `'french'`.
 
 **Images are generated, not fetched:** The Claude API response includes a `"prompt"` field
-— a tailored English image generation prompt for each word (e.g. for "boulanger":
-`"french baker pulling fresh baguettes from stone oven, warm bakery, photorealistic, no text, no watermark"`).
+— a tailored English image generation prompt for each word.
 `getGeneratedImageUrls(word.prompt || word.base, count)` builds Pollinations.ai URLs.
+Correct URL format (verified from API docs):
+`https://gen.pollinations.ai/image/{encodedPrompt}?width=400&height=400&model=flux&safe=true&seed={n}`
+- Domain: `gen.pollinations.ai` (NOT the old `image.pollinations.ai`)
+- Path: `/image/` (NOT `/prompt/`)
+- `safe=true` — content safety filter, required for classroom use
+- `model=flux` — supports per-seed variation
+- `nologo` — no longer a valid parameter
 Each of the 6 modal slots uses a different random seed for variation.
 Never revert to Wikimedia Commons or Openverse — both returned inappropriate content in testing.
 
