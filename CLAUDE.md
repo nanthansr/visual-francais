@@ -49,7 +49,13 @@ UI must be operable with one hand (large targets, no tiny buttons, no blocking d
 - Build tiles with createElement — NEVER innerHTML (XSS safety)
 - All error messages must be in French and shown inline (never alert())
 - When in doubt about a feature, read SPEC.md before asking
-- Always update DEVLOG.md at the end of every session. Write in Nandy's casual voice. No jargon. Be honest about what broke.
+- Update DEVLOG.md **proactively mid-session** after each significant pivot — don't wait for session end. Inform the user with one line ("Updated DEVLOG") when you do.
+- DEVLOG format (most recent date first):
+  - **Pivots** — lead section, one bullet per "Tried X → broke because Y → switched to Z" moment. This is what gets posted to LinkedIn.
+  - **Why** — decision rationale, one or two sentences per decision. The record of *why* not *what*.
+  - **Also built** — quick bullet list of shipped items.
+  - **Thing I learned** — one interesting tool or concept.
+- Write in Nandy's casual voice. No jargon. Be honest about what broke. Never write "we" — always "I".
 
 ## What Claude Gets Wrong on This Project
 
