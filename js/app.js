@@ -582,8 +582,7 @@ async function fetchVariantPrompts(word, apiKey) {
         max_tokens: 800,
         system:     VARIANT_SYSTEM,
         messages:   [
-          { role: 'user',      content: userMsg },
-          { role: 'assistant', content: '["'   }  // prefill: start of JSON array of strings
+          { role: 'user', content: userMsg }
         ]
       })
     });
@@ -595,8 +594,8 @@ async function fetchVariantPrompts(word, apiKey) {
   if (data.stop_reason === 'max_tokens') return null;
 
   const completion = data.content[0].text.trim();
-  const raw   = completion.startsWith('["') ? completion : '["' + completion;
-  const clean = raw.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+  // Strip any markdown fences Claude might add
+  const clean = completion.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
 
   let parsed;
   try { parsed = JSON.parse(clean); } catch (_) { return null; }

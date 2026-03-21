@@ -28,7 +28,7 @@ Phase B (future) — Python desktop app with global hotkey + .exe packaging.
 
 ## Commands
 ```
-python server.py              # serves files + proxies /api/messages → Anthropic
+python3 server.py             # serves files + proxies /api/messages → Anthropic
 open http://localhost:8080   # view in browser
 ```
 

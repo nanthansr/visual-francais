@@ -318,7 +318,8 @@
       flex-direction: column;
       align-items: flex-start;
       padding: 16px 14px 14px;
-      border: 2px solid transparent;
+      border: none;
+      border-left: 5px solid transparent;
       border-radius: var(--radius);
       background: var(--card);
       cursor: pointer;
@@ -332,9 +333,9 @@
       transform: translateY(-2px);
       box-shadow: 0 4px 16px rgba(0,0,0,0.15);
     }
-    .word-tile.noun      { border-color: var(--noun-color); background: var(--noun-bg); }
-    .word-tile.verb      { border-color: var(--verb-color); background: var(--verb-bg); }
-    .word-tile.adjective { border-color: var(--adj-color);  background: var(--adj-bg);  }
+    .word-tile.noun      { border-left-color: var(--noun-color); background: var(--noun-bg); }
+    .word-tile.verb      { border-left-color: var(--verb-color); background: var(--verb-bg); }
+    .word-tile.adjective { border-left-color: var(--adj-color);  background: var(--adj-bg);  }
 
     .word-tile.hidden { display: none; }
 
@@ -354,10 +355,13 @@
     }
     .tile-label {
       margin-top: 8px;
-      font-size: 0.67rem;
+      font-size: 0.65rem;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.18);
     }
     .word-tile.noun      .tile-label { color: var(--noun-color); }
     .word-tile.verb      .tile-label { color: var(--verb-color); }
