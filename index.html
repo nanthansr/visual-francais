@@ -8,7 +8,7 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
 
   <!-- CDN Libraries -->
   <script src="config.js"></script>
@@ -19,24 +19,41 @@
   <style>
     /* ── Design tokens ── */
     :root {
+      --noun-color:  #4caf7d;
+      --noun-bg:     #0d2318;
+      --verb-color:  #f06a6a;
+      --verb-bg:     #250d0d;
+      --adj-color:   #f0c040;
+      --adj-bg:      #1e1600;
+      --ink:         #f0ede8;
+      --cream:       #131210;
+      --card:        #1c1a17;
+      --card2:       #242018;
+      --muted:       rgba(240,237,232,0.45);
+      --border:      rgba(255,255,255,0.09);
+      --radius:      12px;
+    }
+
+    /* ── Light mode overrides ── */
+    [data-theme="light"] {
       --noun-color:  #2E7D32;
       --noun-bg:     #E8F5E9;
       --verb-color:  #C62828;
       --verb-bg:     #FFEBEE;
-      --adj-color:   #F57F17;
-      --adj-bg:      #FFF8E1;
+      --adj-color:   #E65100;
+      --adj-bg:      #FFF3E0;
       --ink:         #1A1714;
       --cream:       #F7F3ED;
       --card:        #FDFAF6;
+      --card2:       #F0EBE3;
       --muted:       #7A7369;
       --border:      #E0D8CF;
-      --radius:      10px;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'DM Sans', system-ui, sans-serif;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
       background: var(--cream);
       color: var(--ink);
       min-height: 100vh;
@@ -58,7 +75,26 @@
       font-size: 1.55rem;
       font-weight: 700;
       white-space: nowrap;
+      color: var(--adj-color);
     }
+
+    .theme-toggle {
+      margin-left: auto;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      cursor: pointer;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .theme-toggle:hover { color: var(--ink); }
 
 
     /* ══ MAIN ══ */
@@ -82,7 +118,7 @@
       color: var(--muted);
       cursor: pointer;
       border-radius: var(--radius) var(--radius) 0 0;
-      font-family: 'DM Sans', sans-serif;
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 0.9rem;
       font-weight: 500;
       transition: background 0.15s, color 0.15s;
@@ -106,16 +142,16 @@
       padding: 12px 14px;
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      font-family: 'DM Sans', sans-serif;
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 1rem;
       line-height: 1.65;
-      background: var(--cream);
+      background: var(--card2);
       color: var(--ink);
       resize: vertical;
       outline: none;
       transition: border-color 0.15s;
     }
-    .text-input:focus { border-color: var(--noun-color); }
+    .text-input:focus { border-color: var(--adj-color); }
 
     .file-drop-zone {
       border: 2px dashed var(--border);
@@ -158,17 +194,17 @@
     .btn-analyser {
       align-self: flex-start;
       padding: 13px 34px;
-      font-family: 'DM Sans', sans-serif;
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 1rem;
       font-weight: 600;
-      background: var(--ink);
-      color: #fff;
+      background: var(--adj-color);
+      color: #0f0e0d;
       border: none;
       border-radius: var(--radius);
       cursor: pointer;
       transition: opacity 0.15s, transform 0.1s;
     }
-    .btn-analyser:hover:not(:disabled) { opacity: 0.82; transform: translateY(-1px); }
+    .btn-analyser:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
     .btn-analyser:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 
     /* ══ PROGRESS ══ */
@@ -199,7 +235,7 @@
     .error-msg {
       display: none;
       background: var(--verb-bg);
-      border: 1px solid #FFCDD2;
+      border: 1px solid rgba(240,106,106,0.3);
       color: var(--verb-color);
       border-radius: var(--radius);
       padding: 10px 14px;
@@ -219,7 +255,7 @@
     .ocr-text {
       margin-top: 8px;
       padding: 12px;
-      background: var(--cream);
+      background: var(--card2);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       font-family: monospace;
@@ -249,13 +285,13 @@
       background: var(--card);
       color: var(--muted);
       cursor: pointer;
-      font-family: 'DM Sans', sans-serif;
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 0.87rem;
       font-weight: 500;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     .filter-btn.f-active-tous {
-      background: var(--ink); color: #fff; border-color: var(--ink);
+      background: var(--adj-color); color: #0f0e0d; border-color: var(--adj-color);
     }
     .filter-btn.f-active-noun {
       background: var(--noun-bg); color: var(--noun-color); border-color: var(--noun-color);
@@ -309,7 +345,7 @@
       background: var(--card);
       cursor: pointer;
       text-align: left;
-      font-family: 'DM Sans', sans-serif;
+      font-family: 'Space Grotesk', sans-serif;
       min-height: 80px;
       position: relative;
       transition: transform 0.12s, box-shadow 0.12s;
@@ -342,7 +378,7 @@
       margin-top: auto;
       padding: 2px 9px;
       border-radius: 20px;
-      background: rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.08);
       font-size: 0.65rem;
       text-transform: uppercase;
       letter-spacing: 0.8px;
@@ -429,7 +465,8 @@
     .modal-overlay.open { display: flex; }
 
     .modal-box {
-      background: #fff;
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 16px;
       max-width: 700px;
       width: 100%;
@@ -453,7 +490,7 @@
       border-radius: 6px;
       transition: background 0.15s;
     }
-    .modal-close:hover { background: var(--cream); }
+    .modal-close:hover { background: var(--card2); }
 
     .modal-header {
       display: flex;
@@ -495,7 +532,7 @@
       overflow: hidden;
       border-radius: 8px;
       cursor: zoom-in;
-      background: var(--cream);
+      background: var(--card2);
     }
     .modal-img-link img {
       width: 100%;
@@ -509,23 +546,24 @@
     /* ══ MODAL SPEAKER BUTTON ══ */
     .modal-speak {
       margin-left: auto;
-      background: var(--cream);
-      border: none;
+      background: var(--card2);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 6px 12px;
       cursor: pointer;
       font-size: 1.05rem;
       transition: background 0.15s;
       line-height: 1;
+      color: var(--ink);
     }
-    .modal-speak:hover { background: var(--border); }
+    .modal-speak:hover { background: rgba(255,255,255,0.1); }
 
     /* ══ TILE SPEAKER BUTTON ══ */
     .tile-speak {
       position: absolute;
       top: 7px;
       right: 7px;
-      background: rgba(255,255,255,0.75);
+      background: rgba(255,255,255,0.12);
       border: none;
       border-radius: 50%;
       width: 26px;
@@ -546,7 +584,7 @@
     .tile-context-menu {
       display: none;
       position: fixed;
-      background: #fff;
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
       box-shadow: 0 8px 28px rgba(0,0,0,0.16);
@@ -564,11 +602,11 @@
       border-bottom: 1px solid var(--border);
       cursor: pointer;
       font-size: 0.9rem;
-      font-family: 'DM Sans', sans-serif;
+      font-family: 'Space Grotesk', sans-serif;
       color: var(--ink);
     }
     .tile-context-menu button:last-child { border-bottom: none; }
-    .tile-context-menu button:hover { background: var(--cream); }
+    .tile-context-menu button:hover { background: var(--card2); }
 
     /* ══ FOCUS / DISCUSSION OVERLAY ══ */
     .focus-overlay {
@@ -655,6 +693,10 @@
 ════════════════════════════════════════ -->
 <header class="app-header">
   <div class="app-title">VisualFrançais</div>
+  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">
+    <span id="theme-icon">☀️</span>
+    <span id="theme-label">Mode clair</span>
+  </button>
 </header>
 
 <!-- ════════════════════════════════════════
@@ -798,6 +840,33 @@
 // ─────────────────────────────────────────
 let currentWords  = [];   // Array of {surface, base, type, article}
 let currentTab    = 'text';
+
+// ─────────────────────────────────────────
+// THEME TOGGLE (dark ↔ light)
+// ─────────────────────────────────────────
+(function () {
+  var saved = localStorage.getItem('vf-theme');
+  if (saved === 'light') applyTheme('light');
+})();
+
+function applyTheme(mode) {
+  if (mode === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.getElementById('theme-icon').textContent  = '🌙';
+    document.getElementById('theme-label').textContent = 'Mode sombre';
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    document.getElementById('theme-icon').textContent  = '☀️';
+    document.getElementById('theme-label').textContent = 'Mode clair';
+  }
+}
+
+function toggleTheme() {
+  var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  var next = isLight ? 'dark' : 'light';
+  localStorage.setItem('vf-theme', next);
+  applyTheme(next);
+}
 
 // ─────────────────────────────────────────
 // VOICE — Web Speech API (fr-FR, no API key needed)
@@ -1087,15 +1156,16 @@ async function extractFrenchWords(text, apiKey) {
   const truncated = text.substring(0, 3000);
   const userMsg   = 'Extract French vocabulary from this text:\n\n' + truncated;
 
-  const response = await fetch('/api/messages', {
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'Content-Type':      'application/json',
       'x-api-key':         apiKey.trim(),
       'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
     },
     body: JSON.stringify({
-      model:      'claude-sonnet-4-20250514',
+      model:      'claude-sonnet-4-6',
       max_tokens: 1500,
       system:     SYSTEM_PROMPT,
       messages:   [
