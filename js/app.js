@@ -7,7 +7,8 @@ let currentWords  = [];   // Array of {surface, base, type, article, prompt}
 let currentTab    = 'text';
 let selectedFile  = null;
 let isProcessing  = false;
-const imageCache  = {};   // key: word.base → value: array of 6 generated URLs (session only)
+const imageCache      = {};   // key: word.base → value: array of 6 generated URLs (session only)
+const wordPreloadUrls = {};   // key: word.base → value: preloaded slot-0 URL built at tile-render time
 
 // ─────────────────────────────────────────
 // THEME TOGGLE (dark ↔ light)
@@ -37,14 +38,33 @@ function toggleTheme() {
 }
 
 // ─────────────────────────────────────────
-// VOICE — Web Speech API (fr-FR, no API key needed)
+// VOICE — Web Speech API (fr-FR, picks best available French voice)
+// Priority: Google français (Chrome neural) > fr-FR exact match > any fr-* voice
 // ─────────────────────────────────────────
+let _frVoice = null;
+
+function loadBestFrenchVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return;
+  _frVoice =
+    voices.find(function (v) { return /google/i.test(v.name) && v.lang.startsWith('fr'); }) ||
+    voices.find(function (v) { return v.lang === 'fr-FR'; }) ||
+    voices.find(function (v) { return v.lang.startsWith('fr'); }) ||
+    null;
+}
+
+if ('speechSynthesis' in window) {
+  speechSynthesis.addEventListener('voiceschanged', loadBestFrenchVoice);
+  loadBestFrenchVoice();
+}
+
 function speakFrench(text) {
   if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'fr-FR';
   u.rate = 0.85;
+  if (_frVoice) u.voice = _frVoice;
   window.speechSynthesis.speak(u);
 }
 
@@ -448,6 +468,14 @@ function renderTiles(words) {
   document.getElementById('filter-bar').classList.add('visible');
   document.getElementById('storyboard-toggle-row').classList.add('visible');
   applyFilter('tous');
+
+  // Silently preload slot 0 for every word so the modal opens instantly on first click.
+  words.forEach(function (w) {
+    if (imageCache[w.base]) return;
+    const url = buildImageUrls([w.prompt || w.base])[0];
+    wordPreloadUrls[w.base] = url;
+    (new Image()).src = url;
+  });
 }
 
 // ─────────────────────────────────────────
@@ -543,7 +571,7 @@ function buildImageUrls(prompts) {
     const enc  = encodeURIComponent(prompt);
     const seed = Math.floor(Math.random() * 1000000);
     return 'https://gen.pollinations.ai/image/' + enc +
-           '?width=400&height=400&model=flux&safe=true' +
+           '?width=300&height=300&model=flux&safe=true' +
            (key ? '&key=' + key : '') +
            '&seed=' + seed;
   });
@@ -556,17 +584,24 @@ function buildImageUrls(prompts) {
 // Returns an array of 5 prompt strings, or null on failure (fallback to seeds).
 // ─────────────────────────────────────────
 const VARIANT_SYSTEM =
-`Return a JSON array of exactly 5 image generation prompts in English. Nothing else — no prose, no markdown, no code fences. First character must be '[', last must be ']'.
-Each prompt must show the concept from a genuinely different angle: vary setting (indoor/outdoor), subject (man/woman/child/object close-up), and action or context.
-Every prompt must end with: "photorealistic, no text, no watermark"
-Safe for school — no violence, no adult content, no disturbing imagery.`;
+`You generate diverse image prompts for a single vocabulary word to help language learners visualise its meaning through varied real-world contexts.
+
+Return a JSON array of exactly 5 image generation prompts in English. Nothing else — no prose, no markdown, no code fences. First character must be '[', last must be ']'.
+
+Rules:
+- Imagine the 5 images were taken by photographers in 5 different countries on 5 different occasions. Each must feel like a completely independent photo from a different part of the world.
+- FORBIDDEN: repeating the same setting or environment type across prompts. If one prompt shows a forest, NO other prompt can show a forest. Vary geography, lighting, and context.
+- Required variation: mix indoor and outdoor, mix close-up and wide shot, mix person present and object alone, and use at least 3 different countries or cultures across the 5.
+- The goal is always to convey the word's meaning — but through a radically different situation each time.
+- Every prompt must end with: "photorealistic, no text, no watermark"
+- Safe for school — no violence, no adult content, no disturbing imagery.`;
 
 async function fetchVariantPrompts(word, apiKey) {
   if (!apiKey || !apiKey.trim()) return null;
 
-  const userMsg = 'French word: "' + word.base + '" (' + word.type + '). ' +
-    'First prompt already used: "' + (word.prompt || word.base) + '". ' +
-    'Return 5 more genuinely different image prompts.';
+  const userMsg = 'French vocabulary word: "' + word.base + '" (' + word.type + '). ' +
+    'Generate 5 image prompts showing this concept in 5 completely different real-world ' +
+    'settings across different countries and cultures.';
 
   let response;
   try {
@@ -578,8 +613,8 @@ async function fetchVariantPrompts(word, apiKey) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model:      'claude-sonnet-4-6',
-        max_tokens: 800,
+        model:      'claude-haiku-4-5-20251001',
+        max_tokens: 600,
         system:     VARIANT_SYSTEM,
         messages:   [
           { role: 'user', content: userMsg }
@@ -672,14 +707,23 @@ async function openImageModal(word) {
     speakFrench(wordSpeakText(word));
   };
 
-  // Helper: wire up a slot with a real URL.
+  // Helper: wire up a slot with a real URL. On first failure, retries once
+  // with a new random seed before falling back to the placeholder.
   function loadSlot(slot, url) {
-    slot.a.href    = url;
-    slot.img.onload  = function () { this.classList.remove('img-loading'); };
+    slot.a.href = url;
+    slot.img.onload = function () { this.classList.remove('img-loading'); };
     slot.img.onerror = function () {
-      this.classList.remove('img-loading');
-      this.src    = placeholder;
-      slot.a.href = placeholder;
+      if (!slot._retried) {
+        slot._retried = true;
+        // Swap in a fresh seed — different enough to get a new Pollinations result.
+        const retryUrl = url.replace(/&seed=\d+/, '&seed=' + Math.floor(Math.random() * 1000000));
+        slot.a.href   = retryUrl;
+        slot.img.src  = retryUrl;
+      } else {
+        this.classList.remove('img-loading');
+        this.src    = placeholder;
+        slot.a.href = placeholder;
+      }
     };
     slot.img.src = url;
   }
@@ -692,26 +736,35 @@ async function openImageModal(word) {
     return;
   }
 
-  // Phase 1 — slot 0 starts loading immediately from the extracted prompt.
-  const firstUrl = buildImageUrls([word.prompt || word.base])[0];
+  // Phase 1 — slot 0: use the preloaded URL if available (already in browser cache),
+  // otherwise build a new one.
+  const firstUrl = wordPreloadUrls[word.base] || buildImageUrls([word.prompt || word.base])[0];
   loadSlot(slots[0], firstUrl);
 
-  // Phase 2 — fetch 5 variant prompts; fill slots 1-5 when the call returns.
+  // Optimistic fill — slots 1-5 start loading immediately with seed variants of the
+  // first prompt so the modal isn't blank while the Haiku call runs.
+  const optimisticUrls = buildImageUrls(Array(5).fill(word.prompt || word.base));
+  optimisticUrls.forEach(function (url, i) {
+    if (i + 1 < slots.length) loadSlot(slots[i + 1], url);
+  });
+
+  // Phase 2 — fetch 5 diverse prompts from Haiku; replace slots 1-5 when ready.
   const apiKey = (typeof CONFIG !== 'undefined' && CONFIG.ANTHROPIC_KEY) ? CONFIG.ANTHROPIC_KEY : '';
   const variantPrompts = await fetchVariantPrompts(word, apiKey);
 
   // Guard: if the modal was closed and reopened for a different word, bail out.
   if (myLoadId !== _modalLoadId) return;
 
-  // Fallback to seed variation if the variant fetch failed.
-  const prompts5 = variantPrompts || Array(5).fill(word.prompt || word.base);
-  const variantUrls = buildImageUrls(prompts5);
-
-  imageCache[word.base] = [firstUrl].concat(variantUrls);
-
-  variantUrls.forEach(function (url, i) {
-    if (i + 1 < slots.length) loadSlot(slots[i + 1], url);
-  });
+  if (variantPrompts) {
+    const variantUrls = buildImageUrls(variantPrompts);
+    imageCache[word.base] = [firstUrl].concat(variantUrls);
+    variantUrls.forEach(function (url, i) {
+      if (i + 1 < slots.length) loadSlot(slots[i + 1], url);
+    });
+  } else {
+    // Phase 2 failed — keep optimistic images, cache them.
+    imageCache[word.base] = [firstUrl].concat(optimisticUrls);
+  }
 }
 
 function closeModal() {
