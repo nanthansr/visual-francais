@@ -303,22 +303,24 @@
       flex-direction: column;
       align-items: flex-start;
       padding: 16px 14px 14px;
-      border: 2px solid transparent;
+      border: none;
+      border-left: 5px solid transparent;
       border-radius: var(--radius);
       background: var(--card);
       cursor: pointer;
       text-align: left;
       font-family: 'DM Sans', sans-serif;
       min-height: 80px;
+      position: relative;
       transition: transform 0.12s, box-shadow 0.12s;
     }
     .word-tile:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 14px rgba(0,0,0,0.11);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.13);
     }
-    .word-tile.noun      { border-color: var(--noun-color); background: var(--noun-bg); }
-    .word-tile.verb      { border-color: var(--verb-color); background: var(--verb-bg); }
-    .word-tile.adjective { border-color: var(--adj-color);  background: var(--adj-bg);  }
+    .word-tile.noun      { border-left-color: var(--noun-color); background: var(--noun-bg); }
+    .word-tile.verb      { border-left-color: var(--verb-color); background: var(--verb-bg); }
+    .word-tile.adjective { border-left-color: var(--adj-color);  background: var(--adj-bg);  }
 
     .word-tile.hidden { display: none; }
 
@@ -337,11 +339,15 @@
       font-style: italic;
     }
     .tile-label {
-      margin-top: 8px;
-      font-size: 0.67rem;
+      margin-top: auto;
+      padding: 2px 9px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.6);
+      font-size: 0.65rem;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       font-weight: 600;
+      align-self: flex-start;
     }
     .word-tile.noun      .tile-label { color: var(--noun-color); }
     .word-tile.verb      .tile-label { color: var(--verb-color); }
@@ -499,6 +505,147 @@
       transition: opacity 0.25s;
     }
     .modal-img-link img.img-loading { opacity: 0.25; }
+
+    /* ══ MODAL SPEAKER BUTTON ══ */
+    .modal-speak {
+      margin-left: auto;
+      background: var(--cream);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 1.05rem;
+      transition: background 0.15s;
+      line-height: 1;
+    }
+    .modal-speak:hover { background: var(--border); }
+
+    /* ══ TILE SPEAKER BUTTON ══ */
+    .tile-speak {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      background: rgba(255,255,255,0.75);
+      border: none;
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .word-tile:hover .tile-speak,
+    .tile-speak:focus { opacity: 1; }
+
+    /* ══ CONTEXT MENU ══ */
+    .tile-context-menu {
+      display: none;
+      position: fixed;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.16);
+      z-index: 2000;
+      overflow: hidden;
+      min-width: 195px;
+    }
+    .tile-context-menu button {
+      display: block;
+      width: 100%;
+      padding: 11px 16px;
+      text-align: left;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--ink);
+    }
+    .tile-context-menu button:last-child { border-bottom: none; }
+    .tile-context-menu button:hover { background: var(--cream); }
+
+    /* ══ FOCUS / DISCUSSION OVERLAY ══ */
+    .focus-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0f0e0d;
+      z-index: 3000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+    }
+    .focus-overlay.open { display: flex; }
+    .focus-close {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: rgba(255,255,255,0.7);
+      font-size: 1.3rem;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 6px 12px;
+      transition: background 0.15s;
+    }
+    .focus-close:hover { background: rgba(255,255,255,0.2); }
+    .focus-word {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(2.8rem, 9vw, 6.5rem);
+      font-weight: 700;
+      color: #fff;
+      text-align: center;
+      padding: 0 32px;
+      line-height: 1.1;
+    }
+    .focus-image-wrap {
+      width: min(52vh, 72vw);
+      aspect-ratio: 1;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #1e1c1a;
+    }
+    .focus-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .focus-footer {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .focus-badge {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .focus-badge.noun      { background: var(--noun-bg); color: var(--noun-color); }
+    .focus-badge.verb      { background: var(--verb-bg); color: var(--verb-color); }
+    .focus-badge.adjective { background: var(--adj-bg);  color: var(--adj-color);  }
+    .focus-speak-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: rgba(255,255,255,0.8);
+      font-size: 1.05rem;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 6px 14px;
+      transition: background 0.15s;
+    }
+    .focus-speak-btn:hover { background: rgba(255,255,255,0.2); }
   </style>
 </head>
 <body>
@@ -611,8 +758,32 @@
     <div class="modal-header">
       <span class="modal-word" id="modal-word"></span>
       <span class="modal-badge" id="modal-badge"></span>
+      <button class="modal-speak" id="modal-speak" aria-label="Prononcer">🔊</button>
     </div>
     <div class="modal-images" id="modal-images"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     CONTEXT MENU (right-click tile)
+════════════════════════════════════════ -->
+<div class="tile-context-menu" id="tile-context-menu">
+  <button id="ctx-voir-images">🖼&nbsp; Voir images</button>
+  <button id="ctx-mode-discussion">📖&nbsp; Mode discussion</button>
+</div>
+
+<!-- ════════════════════════════════════════
+     FOCUS / DISCUSSION OVERLAY
+════════════════════════════════════════ -->
+<div class="focus-overlay" id="focus-overlay">
+  <button class="focus-close" id="focus-close" aria-label="Fermer">✕</button>
+  <div class="focus-word" id="focus-word"></div>
+  <div class="focus-image-wrap">
+    <img id="focus-img" src="" alt="">
+  </div>
+  <div class="focus-footer">
+    <span class="focus-badge" id="focus-badge"></span>
+    <button class="focus-speak-btn" id="focus-speak-btn" aria-label="Prononcer">🔊</button>
   </div>
 </div>
 
@@ -627,6 +798,26 @@
 // ─────────────────────────────────────────
 let currentWords  = [];   // Array of {surface, base, type, article}
 let currentTab    = 'text';
+
+// ─────────────────────────────────────────
+// VOICE — Web Speech API (fr-FR, no API key needed)
+// ─────────────────────────────────────────
+function speakFrench(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'fr-FR';
+  u.rate = 0.85;
+  window.speechSynthesis.speak(u);
+}
+
+function wordSpeakText(word) {
+  if (word.type === 'noun')
+    return (word.article ? word.article + ' ' + word.base : word.base);
+  if (word.type === 'verb')
+    return word.surface + (word.base && word.base !== word.surface ? '… ' + word.base : '');
+  return word.base;
+}
 let selectedFile  = null;
 let isProcessing  = false;
 
@@ -991,6 +1182,18 @@ function createWordTile(word) {
   btn.appendChild(lbl);
 
   btn.addEventListener('click', function () { openImageModal(word); });
+
+  // Speaker button — positioned absolute top-right
+  const spk = document.createElement('button');
+  spk.className   = 'tile-speak';
+  spk.textContent = '🔊';
+  spk.setAttribute('aria-label', 'Prononcer');
+  spk.addEventListener('click', function (e) {
+    e.stopPropagation();
+    speakFrench(wordSpeakText(word));
+  });
+  btn.appendChild(spk);
+
   return btn;
 }
 
@@ -1161,6 +1364,12 @@ async function openImageModal(word) {
   overlay.classList.add('open');
   document.addEventListener('keydown', handleEscape);
 
+  // Wire modal speaker button
+  const speakBtn = document.getElementById('modal-speak');
+  speakBtn.onclick = function () { speakFrench(wordSpeakText(word)); };
+  // Auto-play pronunciation
+  speakFrench(wordSpeakText(word));
+
   // Generate 6 image variations via Pollinations.ai — synchronous, no API key needed
   const urls = getGeneratedImageUrls(word.prompt || word.base, 6);
   urls.forEach(function (url, i) {
@@ -1181,6 +1390,7 @@ async function openImageModal(word) {
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
   document.removeEventListener('keydown', handleEscape);
+  window.speechSynthesis.cancel();
 }
 
 function handleEscape(e) {
@@ -1189,6 +1399,96 @@ function handleEscape(e) {
 
 function handleOverlayClick(e) {
   if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+// ─────────────────────────────────────────
+// CONTEXT MENU (right-click on tile)
+// ─────────────────────────────────────────
+let _ctxWord = null;
+
+document.addEventListener('contextmenu', function (e) {
+  const tile = e.target.closest('.word-tile');
+  if (!tile) return;
+  e.preventDefault();
+  _ctxWord = currentWords.find(function (w) {
+    return w.base === tile.dataset.word && w.type === tile.dataset.type;
+  }) || null;
+  if (!_ctxWord) return;
+  const menu = document.getElementById('tile-context-menu');
+  menu.style.display = 'block';
+  // Keep menu on screen
+  const mw = 195, mh = 90;
+  menu.style.left = Math.min(e.clientX, window.innerWidth  - mw - 8) + 'px';
+  menu.style.top  = Math.min(e.clientY, window.innerHeight - mh - 8) + 'px';
+});
+
+document.addEventListener('click', function () {
+  document.getElementById('tile-context-menu').style.display = 'none';
+});
+
+document.getElementById('ctx-voir-images').addEventListener('click', function () {
+  if (_ctxWord) openImageModal(_ctxWord);
+});
+
+document.getElementById('ctx-mode-discussion').addEventListener('click', function () {
+  if (_ctxWord) openFocusMode(_ctxWord);
+});
+
+// ─────────────────────────────────────────
+// FOCUS / DISCUSSION MODE
+// ─────────────────────────────────────────
+function openFocusMode(word) {
+  const overlay  = document.getElementById('focus-overlay');
+  const wordEl   = document.getElementById('focus-word');
+  const imgEl    = document.getElementById('focus-img');
+  const badgeEl  = document.getElementById('focus-badge');
+
+  // Word text
+  if (word.type === 'noun') {
+    wordEl.textContent = (word.article ? word.article + '\u00A0' : '') + word.base;
+  } else if (word.type === 'verb') {
+    wordEl.textContent = word.surface +
+      (word.base && word.base !== word.surface ? ' \u2192 ' + word.base : '');
+  } else {
+    wordEl.textContent = word.base;
+  }
+
+  badgeEl.className   = 'focus-badge ' + word.type;
+  badgeEl.textContent = word.type === 'noun' ? 'nom'
+                      : word.type === 'verb' ? 'verbe'
+                      : 'adjectif';
+
+  // Image — one slot, placeholder first then real image
+  const enc         = encodeURIComponent(word.base);
+  const placeholder = 'https://placehold.co/600x600/EDE8DF/999?text=' + enc;
+  imgEl.src   = placeholder;
+  imgEl.alt   = word.base;
+  imgEl.onerror = function () { this.src = placeholder; };
+  const urls = getGeneratedImageUrls(word.prompt || word.base, 2);
+  // Small delay so overlay paints before heavy image request starts
+  setTimeout(function () { imgEl.src = urls[0]; }, 50);
+
+  // Wire speaker button
+  document.getElementById('focus-speak-btn').onclick = function () {
+    speakFrench(wordSpeakText(word));
+  };
+  document.getElementById('focus-close').onclick = closeFocusMode;
+
+  overlay.classList.add('open');
+  document.addEventListener('keydown', handleFocusEscape);
+
+  // Auto-play pronunciation
+  speakFrench(wordSpeakText(word));
+}
+
+function closeFocusMode() {
+  document.getElementById('focus-overlay').classList.remove('open');
+  document.removeEventListener('keydown', handleFocusEscape);
+  window.speechSynthesis.cancel();
+}
+
+function handleFocusEscape(e) {
+  if (e.key === 'Escape') closeFocusMode();
 }
 
 // ─────────────────────────────────────────

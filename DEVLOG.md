@@ -4,6 +4,30 @@ Most recent first. Each entry has **Pivots** up top — the "Tried X, broke beca
 
 ---
 
+## 2026-03-21
+
+**Pivots**
+- Tried full-border colored tiles → looked like every generic flashcard app ever built → switched to thick left-border accent only (5px). One line of CSS, completely different feel.
+- Context menu for "Mode discussion" needed to stay on screen when professor right-clicks near edge → added a simple `Math.min(e.clientX, window.innerWidth - mw)` clamp so it never clips off.
+
+**Why**
+- Voice added via Web Speech API — zero dependencies, zero API key, built into Chrome. Classmate said audio would help; research confirms visual+verbal+audio is the strongest memory encoding combo. Slow rate (0.85) is intentional so the class can follow along.
+- Full-screen focus/discussion overlay came directly from professor feedback: teachers who like visuals prefer to *discuss* the word with students, not just browse images. The 6-image modal is for the professor. The focus overlay is for the class — one big word, one image, dark background, Escape to dismiss.
+- Modal auto-plays pronunciation on open. Tile shows a 🔊 button on hover (hidden at rest so the tile stays clean). Right-click context menu keeps left-click behavior unchanged (opens image modal as before).
+
+**Also built**
+- `speakFrench(text)` + `wordSpeakText(word)` utility functions
+- Tile speaker button (absolute positioned, appears on hover)
+- Modal speaker button + auto-play on open
+- Right-click context menu on tiles: "Voir images" / "Mode discussion"
+- Full-screen discussion overlay with image, word, badge, speaker button, Escape to close
+- Tile label changed to pill/badge style (rounded, semi-transparent white background)
+
+**Thing I learned**
+- `window.speechSynthesis.cancel()` before every new utterance is necessary — otherwise Chrome queues them and the professor gets a word read 3 times if they click fast.
+
+---
+
 ## 2026-03-05
 
 **Pivots**
