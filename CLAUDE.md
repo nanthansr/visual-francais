@@ -28,7 +28,7 @@ Phase B (future) — Python desktop app with global hotkey + .exe packaging.
 
 ## Commands
 ```
-python -m http.server 8080   # serve locally for testing
+python server.py              # serves files + proxies /api/messages → Anthropic
 open http://localhost:8080   # view in browser
 ```
 
@@ -44,7 +44,7 @@ UI must be operable with one hand (large targets, no tiny buttons, no blocking d
 - API keys are loaded via `<script src="config.js">` as `CONFIG.ANTHROPIC_KEY` and `CONFIG.POLLINATIONS_KEY`
 - There is NO key input field in the UI — keys come from config.js exclusively
 - ALWAYS test OCR with French text containing accents: é, è, ê, ç, à, û, î, œ
-- ALWAYS keep index.html as one self-contained file
+- App is split into index.html + css/app.css + js/app.js + server.py — keep it that way
 - Images are generated via Pollinations.ai — zero API keys, zero stock photo issues
 - Build tiles with createElement — NEVER innerHTML (XSS safety)
 - All error messages must be in French and shown inline (never alert())
