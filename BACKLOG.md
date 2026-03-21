@@ -35,8 +35,7 @@
 - [x] **Verb tiles showing no useful image** — resolved by switching to generation.
       Claude's prompt for verbs shows a person actively performing the action.
 
-- [ ] **Word deduplication** — same word appearing multiple times in a text
-      creates duplicate tiles. Should show each unique word once.
+- [x] **Word deduplication** — handled in Claude system prompt: "Deduplicate: if the same base form appears multiple times, include it once using the surface form from its first occurrence."
 
 - [x] **Accented characters breaking search** — no longer applicable. Images are
       generated from Claude's English prompt field, not from the French word.
@@ -60,8 +59,7 @@
 - [ ] **Word difficulty filter** — allow toggling between showing ALL words vs.
       only UNCOMMON words (filter out basic vocabulary like "le", "la", "est").
 
-- [ ] **Click-to-pronounce** — clicking a word tile plays the French
-      pronunciation audio (use a free TTS API like Google TTS or ResponsiveVoice).
+- [x] **Click-to-pronounce** — implemented via Web Speech API (fr-FR, rate 0.85). Tile shows 🔊 on hover, modal auto-plays on open, focus overlay has replay button.
 
 - [ ] **Favorite/save words** — professor can star a word tile to save it to a
       personal vocabulary list that persists between sessions.

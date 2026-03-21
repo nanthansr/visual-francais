@@ -1,5 +1,11 @@
 # VisualFrançais — Feature Spec
 
+> **Note:** This is the original spec written before the build. Some sections are outdated
+> (image source, key handling, architecture, scope). For the current implementation state,
+> read `CLAUDE.md`. For the decision history, read `DEVLOG.md`.
+
+
+
 ## Purpose & Context
 
 A French classroom vocabulary tool built for MIFI (Montréal Immigration and

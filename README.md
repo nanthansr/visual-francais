@@ -5,28 +5,50 @@ French classroom vocabulary tool — drop any file or paste text, click words to
 ## Quick Start
 
 ```bash
-# No install needed. Just serve the file:
-python -m http.server 8080
+cd visual-francais
+python3 server.py
 # Then open: http://localhost:8080
 ```
+
+`server.py` serves static files and proxies `/api/messages` to the Anthropic API (handles CORS).
 
 ## Project Structure
 
 ```
 visual-francais/
-├── index.html              ← The entire Phase A app (build this first)
+├── index.html              ← HTML shell
+├── css/app.css             ← All styles (light + dark theme)
+├── js/app.js               ← All app logic
+├── server.py               ← Local server + Anthropic API proxy
+├── config.js               ← API keys (gitignored, never commit)
+├── config.example.js       ← Key template to share/commit
+├── tests/test-app.js       ← Playwright end-to-end tests
+├── playwright.config.js
 ├── CLAUDE.md               ← Claude Code reads this every session
-├── SPEC.md                 ← Full feature specification
-├── .env                    ← API keys (never commit)
-├── .gitignore
+├── SPEC.md                 ← Original feature specification (historical)
+├── DEVLOG.md               ← Session diary — pivots and decisions
+├── BACKLOG.md              ← Bug and feature tracker
 └── .claude/
     └── agents/
-        ├── file-parser.md          ← Handles OCR, PDF, Word, plain text
-        ├── french-word-extractor.md← Claude API call + prompt engineering
-        ├── ui-builder.md           ← Word tiles, modal, storyboard UI
-        ├── qa-tester.md            ← Verifies features after build
-        └── french-content-tester.md← Generates French test samples
+        ├── file-parser.md
+        ├── french-word-extractor.md
+        ├── ui-builder.md
+        ├── qa-tester.md
+        └── french-content-tester.md
 ```
+
+## API Keys
+
+Keys live in `config.js` (gitignored). Copy `config.example.js` to `config.js` and fill in:
+
+```js
+const CONFIG = {
+  ANTHROPIC_KEY: "sk-ant-...",
+  POLLINATIONS_KEY: "sk_..."
+};
+```
+
+There is no key input field in the UI — keys come from `config.js` only.
 
 ## How the Agents Work
 
@@ -41,17 +63,7 @@ delegates automatically. Here's what each one does:
 | `qa-tester` | A feature is marked done — runs the checklist |
 | `french-content-tester` | You need French text to test with |
 
-## Starting a Claude Code Session
-
-```bash
-cd visual-francais
-claude
-```
-
-First time: paste the Session 1 prompt from the PRD document.
-After spec is written: /clear, then paste the Session 2 build prompt.
-
 ## Phase Roadmap
 
-- **Phase A** (now): Browser web app — works on any computer, zero install
+- **Phase A** (current): Browser web app — `python3 server.py`, open in Chrome/Edge
 - **Phase B** (next): Windows taskbar app — for professor's personal laptop
