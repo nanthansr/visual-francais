@@ -334,28 +334,23 @@ function extractFirstJsonArray(text) {
 }
 
 // ─────────────────────────────────────────
-// CLAUDE API — WORD EXTRACTION
+// AI API — WORD EXTRACTION
 // ─────────────────────────────────────────
-async function extractFrenchWords(text, apiKey) {
-  if (!apiKey || !apiKey.trim()) throw new Error('API_KEY_MISSING');
-
+async function extractFrenchWords(text) {
   const truncated = text.substring(0, 3000);
   const userMsg   = 'Extract French vocabulary from this text:\n\n' + truncated;
 
   const response = await fetch('/api/messages', {
     method: 'POST',
     headers: {
-      'Content-Type':      'application/json',
-      'x-api-key':         apiKey.trim(),
-      'anthropic-version': '2023-06-01',
+      'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model:      'claude-haiku-4-5-20251001',  // Haiku: ~3x faster for mechanical extraction
+      model:      'gemini-2.0-flash',
       max_tokens: 3500,
       system:     SYSTEM_PROMPT,
       messages:   [
-        { role: 'user',      content: userMsg },
-        { role: 'assistant', content: '['     }  // prefill forces JSON array start
+        { role: 'user', content: userMsg }
       ]
     })
   });
@@ -363,7 +358,6 @@ async function extractFrenchWords(text, apiKey) {
   if (!response.ok) {
     let errData = {};
     try { errData = await response.json(); } catch (_) { /* ignore */ }
-    if (response.status === 401) throw new Error('API_KEY_INVALID');
     throw new Error(errData.error && errData.error.message
       ? errData.error.message : 'API_CALL_FAILED');
   }
@@ -596,9 +590,7 @@ Rules:
 - Every prompt must end with: "photorealistic, no text, no watermark"
 - Safe for school — no violence, no adult content, no disturbing imagery.`;
 
-async function fetchVariantPrompts(word, apiKey) {
-  if (!apiKey || !apiKey.trim()) return null;
-
+async function fetchVariantPrompts(word) {
   const userMsg = 'French vocabulary word: "' + word.base + '" (' + word.type + '). ' +
     'Generate 5 image prompts showing this concept in 5 completely different real-world ' +
     'settings across different countries and cultures.';
@@ -608,12 +600,10 @@ async function fetchVariantPrompts(word, apiKey) {
     response = await fetch('/api/messages', {
       method: 'POST',
       headers: {
-        'Content-Type':      'application/json',
-        'x-api-key':         apiKey.trim(),
-        'anthropic-version': '2023-06-01',
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model:      'claude-haiku-4-5-20251001',
+        model:      'gemini-2.0-flash',
         max_tokens: 600,
         system:     VARIANT_SYSTEM,
         messages:   [
@@ -748,9 +738,8 @@ async function openImageModal(word) {
     if (i + 1 < slots.length) loadSlot(slots[i + 1], url);
   });
 
-  // Phase 2 — fetch 5 diverse prompts from Haiku; replace slots 1-5 when ready.
-  const apiKey = (typeof CONFIG !== 'undefined' && CONFIG.ANTHROPIC_KEY) ? CONFIG.ANTHROPIC_KEY : '';
-  const variantPrompts = await fetchVariantPrompts(word, apiKey);
+  // Phase 2 — fetch 5 diverse prompts via AI; replace slots 1-5 when ready.
+  const variantPrompts = await fetchVariantPrompts(word);
 
   // Guard: if the modal was closed and reopened for a different word, bail out.
   if (myLoadId !== _modalLoadId) return;
@@ -877,13 +866,6 @@ async function handleAnalyser() {
   if (isProcessing) return;
   clearError();
 
-  // Guard: API key from config.js
-  const apiKey = (typeof CONFIG !== 'undefined' && CONFIG.ANTHROPIC_KEY) ? CONFIG.ANTHROPIC_KEY : '';
-  if (!apiKey || !apiKey.trim() || apiKey === 'PASTE_HERE') {
-    showError('Clé API Anthropic manquante. Veuillez remplir config.js.');
-    return;
-  }
-
   // Reset UI
   document.getElementById('filter-bar').classList.remove('visible');
   document.getElementById('storyboard-toggle-row').classList.remove('visible');
@@ -946,18 +928,15 @@ async function handleAnalyser() {
     // Clean text
     text = text.replace(/\0/g, '').replace(/ {2,}/g, ' ').trim();
 
-    // ── Call Claude API ───────────────────────
+    // ── Extract words via AI ──────────────────
     showProgress('Extraction des mots\u2026', 95);
 
     let words;
     try {
-      words = await extractFrenchWords(text, apiKey);
+      words = await extractFrenchWords(text);
     } catch (apiErr) {
       if (apiErr instanceof TypeError) {
         showError('Erreur r\u00E9seau. V\u00E9rifiez votre connexion internet et r\u00E9essayez.');
-      } else if (apiErr.message === 'API_KEY_MISSING' ||
-                 apiErr.message === 'API_KEY_INVALID') {
-        showError('Cl\u00E9 API invalide. V\u00E9rifiez votre cl\u00E9 Anthropic et r\u00E9essayez.');
       } else if (apiErr.message === 'NO_WORDS_FOUND') {
         showError('Aucun mot trouv\u00E9 dans ce texte.');
       } else if (apiErr.message === 'RESPONSE_TRUNCATED') {
@@ -965,7 +944,7 @@ async function handleAnalyser() {
       } else if (apiErr.message === 'PARSE_FAILED') {
         showError('R\u00E9ponse API inattendue. R\u00E9essayez.');
       } else {
-        showError('Erreur API. V\u00E9rifiez votre cl\u00E9 et r\u00E9essayez.');
+        showError('Erreur API. V\u00E9rifiez votre connexion et r\u00E9essayez.');
       }
       return;
     }

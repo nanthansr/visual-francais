@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
 VisualFrançais — local server
-Serves index.html and proxies /api/messages → api.anthropic.com
+Serves static files and proxies /api/messages → Gemini 2.0 Flash.
 No external packages needed; pure Python 3 stdlib.
 
 Usage:
+    export GEMINI_API_KEY=your_key_here
     python server.py
 Then open: http://localhost:8080
 """
@@ -13,8 +14,52 @@ import http.server
 import urllib.request
 import urllib.error
 import json
+import os
 
 PORT = 8080
+
+GEMINI_URL = (
+    'https://generativelanguage.googleapis.com/v1beta/models/'
+    'gemini-2.0-flash:generateContent?key={key}'
+)
+
+
+def _anthropic_to_gemini(body_bytes):
+    """Translate Anthropic-format request body → Gemini request body."""
+    data = json.loads(body_bytes)
+
+    system_text = data.get('system', '')
+    messages    = data.get('messages', [])
+    max_tokens  = data.get('max_tokens', 3500)
+
+    # Build Gemini contents array (user turns only — no assistant prefill in Gemini)
+    contents = []
+    for msg in messages:
+        if msg.get('role') == 'user':
+            contents.append({'role': 'user', 'parts': [{'text': msg['content']}]})
+
+    gemini_body = {
+        'systemInstruction': {'parts': [{'text': system_text}]},
+        'contents':          contents,
+        'generationConfig':  {'maxOutputTokens': max_tokens},
+    }
+    return json.dumps(gemini_body).encode()
+
+
+def _gemini_to_anthropic(gemini_bytes):
+    """Translate Gemini response → Anthropic-format response."""
+    data = json.loads(gemini_bytes)
+    text = (
+        data.get('candidates', [{}])[0]
+            .get('content', {})
+            .get('parts', [{}])[0]
+            .get('text', '')
+    )
+    anthropic_resp = {
+        'stop_reason': 'end_turn',
+        'content':     [{'type': 'text', 'text': text}],
+    }
+    return json.dumps(anthropic_resp).encode()
 
 
 class VFHandler(http.server.SimpleHTTPRequestHandler):
@@ -28,33 +73,46 @@ class VFHandler(http.server.SimpleHTTPRequestHandler):
     # ── POST: only /api/messages is accepted ─────────────────────────────────
     def do_POST(self):
         if self.path == '/api/messages':
-            self._proxy_anthropic()
+            self._proxy_gemini()
         else:
             self.send_error(404)
 
     # ── Proxy logic ──────────────────────────────────────────────────────────
-    def _proxy_anthropic(self):
-        length = int(self.headers.get('Content-Length', 0))
-        body   = self.rfile.read(length)
+    def _proxy_gemini(self):
+        api_key = os.environ.get('GEMINI_API_KEY', '')
+        if not api_key:
+            self.send_response(500)
+            self.send_header('Content-Type', 'application/json')
+            self._add_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(
+                {'error': {'message': 'GEMINI_API_KEY not set on server'}}
+            ).encode())
+            return
 
-        # Pass the API key and version headers through unchanged
-        api_key = self.headers.get('x-api-key', '')
-        version = self.headers.get('anthropic-version', '2023-06-01')
+        length     = int(self.headers.get('Content-Length', 0))
+        body_bytes = self.rfile.read(length)
+
+        try:
+            gemini_body = _anthropic_to_gemini(body_bytes)
+        except Exception as exc:
+            self.send_response(400)
+            self.send_header('Content-Type', 'application/json')
+            self._add_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({'error': {'message': str(exc)}}).encode())
+            return
 
         req = urllib.request.Request(
-            'https://api.anthropic.com/v1/messages',
-            data=body,
-            headers={
-                'Content-Type':      'application/json',
-                'x-api-key':         api_key,
-                'anthropic-version': version,
-            },
+            GEMINI_URL.format(key=api_key),
+            data=gemini_body,
+            headers={'Content-Type': 'application/json'},
             method='POST',
         )
 
         try:
             with urllib.request.urlopen(req) as resp:
-                payload = resp.read()
+                payload = _gemini_to_anthropic(resp.read())
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self._add_cors_headers()
@@ -62,34 +120,41 @@ class VFHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(payload)
 
         except urllib.error.HTTPError as exc:
-            payload = exc.read()
+            err_body = exc.read()
+            try:
+                err_data = json.loads(err_body)
+                msg = err_data.get('error', {}).get('message', 'Gemini API error')
+            except Exception:
+                msg = 'Gemini API error'
             self.send_response(exc.code)
             self.send_header('Content-Type', 'application/json')
             self._add_cors_headers()
             self.end_headers()
-            self.wfile.write(payload)
+            self.wfile.write(json.dumps({'error': {'message': msg}}).encode())
 
         except Exception as exc:
             self.send_response(502)
             self.send_header('Content-Type', 'application/json')
             self._add_cors_headers()
             self.end_headers()
-            self.wfile.write(json.dumps({'error': str(exc)}).encode())
+            self.wfile.write(json.dumps({'error': {'message': str(exc)}}).encode())
 
     # ── Helpers ──────────────────────────────────────────────────────────────
     def _add_cors_headers(self):
         self.send_header('Access-Control-Allow-Origin',  '*')
         self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers',
-                         'Content-Type, x-api-key, anthropic-version')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
 
     def log_message(self, fmt, *args):
-        # Suppress noisy request logs; keep it silent
         pass
 
 
 # ── Entry point ──────────────────────────────────────────────────────────────
 if __name__ == '__main__':
+    api_key = os.environ.get('GEMINI_API_KEY', '')
+    if not api_key:
+        print('⚠  GEMINI_API_KEY not set. Export it before starting:')
+        print('   export GEMINI_API_KEY=your_key_here')
     server = http.server.HTTPServer(('', PORT), VFHandler)
     print(f'VisualFrançais → http://localhost:{PORT}')
     print('Appuyez sur Ctrl+C pour arrêter le serveur.')

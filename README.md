@@ -1,69 +1,78 @@
 # VisualFrançais
 
-French classroom vocabulary tool — drop any file or paste text, click words to see images.
+A French classroom vocabulary tool. Paste or upload any French text — PDF, Word doc, image scan, or plain text — and it extracts the content words, shows them as clickable tiles, and displays AI-generated images when you click one.
 
-## Quick Start
+Built for language classrooms. Teachers use it on a projector; students see pictures that match the vocabulary.
+
+**[Live demo →](https://visual-francais.vercel.app)**
+
+---
+
+## What it does
+
+- Accepts French text, PDFs, Word docs, scanned images (OCR), and plain text files
+- Extracts nouns, verbs, and adjectives using Gemini AI — filters out filler words automatically
+- Shows color-coded word tiles (green = noun, red = verb, gold = adjective)
+- Click any tile to see 6 AI-generated images for that word
+- Story mode: nouns only, in narrative order, one image per word — good for reading exercises
+- Voice playback for every word (French pronunciation via Web Speech API)
+- Works offline once loaded; only the word extraction step needs internet
+
+---
+
+## Run locally
+
+You need a free Gemini API key: [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
 
 ```bash
+git clone https://github.com/nanthansr/visual-francais.git
 cd visual-francais
+export GEMINI_API_KEY=your_key_here
 python3 server.py
-# Then open: http://localhost:8080
+# Open http://localhost:8080
 ```
 
-`server.py` serves static files and proxies `/api/messages` to the Anthropic API (handles CORS).
+No npm install, no build step. Python 3 stdlib only.
 
-## Project Structure
+---
+
+## Deploy to Vercel
+
+1. Fork this repo
+2. Connect it to [vercel.com](https://vercel.com)
+3. Add `GEMINI_API_KEY` as an environment variable in the Vercel dashboard
+4. Deploy — it's live
+
+---
+
+## Project structure
 
 ```
-visual-francais/
-├── index.html              ← HTML shell
-├── css/app.css             ← All styles (light + dark theme)
-├── js/app.js               ← All app logic
-├── server.py               ← Local server + Anthropic API proxy
-├── config.js               ← API keys (gitignored, never commit)
-├── config.example.js       ← Key template to share/commit
-├── tests/test-app.js       ← Playwright end-to-end tests
-├── playwright.config.js
-├── CLAUDE.md               ← Claude Code reads this every session
-├── SPEC.md                 ← Original feature specification (historical)
-├── DEVLOG.md               ← Session diary — pivots and decisions
-├── BACKLOG.md              ← Bug and feature tracker
-└── .claude/
-    └── agents/
-        ├── file-parser.md
-        ├── french-word-extractor.md
-        ├── ui-builder.md
-        ├── qa-tester.md
-        └── french-content-tester.md
+├── index.html          ← HTML shell
+├── css/app.css         ← All styles (light + dark theme)
+├── js/app.js           ← All app logic
+├── server.py           ← Local dev server + Gemini API proxy
+├── api/messages.js     ← Vercel serverless function (production proxy)
+├── vercel.json         ← Vercel config
+├── config.example.js   ← Key template for local dev
+└── tests/test-app.js   ← Playwright end-to-end tests
 ```
 
-## API Keys
+---
 
-Keys live in `config.js` (gitignored). Copy `config.example.js` to `config.js` and fill in:
+## Stack
 
-```js
-const CONFIG = {
-  ANTHROPIC_KEY: "sk-ant-...",
-  POLLINATIONS_KEY: "sk_..."
-};
-```
+- Vanilla HTML/CSS/JS — no framework, no build step
+- [Tesseract.js](https://tesseract.projectnaptha.com/) — OCR for scanned images (French language pack)
+- [PDF.js](https://mozilla.github.io/pdf.js/) — text extraction from PDFs
+- [mammoth.js](https://github.com/mwilliamson/mammoth.js) — Word document parsing
+- [Gemini 2.0 Flash](https://ai.google.dev/) — French POS extraction and lemmatization (free tier)
+- [Pollinations.ai](https://pollinations.ai/) — AI image generation (free, no API key)
+- Python 3 stdlib — local dev server
 
-There is no key input field in the UI — keys come from `config.js` only.
+---
 
-## How the Agents Work
+## Roadmap
 
-You don't call agents manually. Claude Code reads their descriptions and
-delegates automatically. Here's what each one does:
-
-| Agent | Auto-triggered when... |
-|---|---|
-| `file-parser` | You work on upload/OCR/PDF/docx features |
-| `french-word-extractor` | You work on the Claude API call or word extraction |
-| `ui-builder` | You work on tiles, modal, storyboard, or styling |
-| `qa-tester` | A feature is marked done — runs the checklist |
-| `french-content-tester` | You need French text to test with |
-
-## Phase Roadmap
-
-- **Phase A** (current): Browser web app — `python3 server.py`, open in Chrome/Edge
-- **Phase B** (next): Windows taskbar app — for professor's personal laptop
+- **Phase A** (current): Browser web app — open in Chrome/Edge
+- **Phase B** (planned): Windows desktop overlay — global hotkey scans screen text, no copy-paste needed
