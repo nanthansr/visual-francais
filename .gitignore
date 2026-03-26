@@ -5,3 +5,4 @@ tests/screenshots/
 config.js
 *.pyc
 __pycache__/
+.worktrees/
