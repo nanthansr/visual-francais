@@ -7,44 +7,78 @@ content words, displays them as clickable image tiles, and shows photos when
 clicked. Students watch on the projector screen.
 
 ## Current Phase
-Phase A — Browser-only web app (single HTML file, no install, no server needed).
+Phase A — Browser web app. No install, no build step.
 Phase B (future) — Python desktop app with global hotkey + .exe packaging.
 
 ## Stack
-- Vanilla HTML/CSS/JS — single `index.html`, no build step, no frameworks
+- Vanilla HTML/CSS/JS — no framework, no build step
 - Tesseract.js (CDN) — OCR for scanned images (`language: 'fra'`)
 - PDF.js (CDN) — text extraction from typed/digital PDFs
 - mammoth.js (CDN) — text extraction from Word .docx files
-- Claude API (`claude-sonnet-4-20250514`) — French POS extraction + lemmatization
+- Gemini 2.0 Flash — French POS extraction + lemmatization (free tier, no user key needed)
 - Pollinations.ai — AI image generation, free, no API key, no CORS issues
 
 ## Key Files
-- `index.html` — the entire Phase A application
-- `config.js` — API keys (gitignored, NEVER commit, NEVER log)
+- `index.html` — HTML shell
+- `css/app.css` — all styles (light + dark theme)
+- `js/app.js` — all app logic (~1000 lines)
+- `server.py` — local dev server + Gemini API proxy (pure Python stdlib)
+- `api/messages.js` — Vercel serverless function (production Gemini proxy)
+- `vercel.json` — minimal Vercel config
+- `config.js` — API keys for local dev (gitignored, NEVER commit, NEVER log)
 - `config.example.js` — committed template showing structure with empty keys
 - `SPEC.md` — full feature specification (read this first)
 - `CLAUDE.md` — this file
-- `.claude/agents/` — sub-agent definitions
 
 ## Commands
 ```
-python3 server.py             # serves files + proxies /api/messages → Anthropic
-open http://localhost:8080   # view in browser
+export GEMINI_API_KEY=your_key_here   # get free key at aistudio.google.com/apikey
+python3 server.py                     # serves files + proxies /api/messages → Gemini
+open http://localhost:8080            # view in browser
 ```
 
 ## Platform
 Windows only. Chrome or Edge. The professor is not technical — no terminal,
-no config files, no API docs. The API key field is the only technical step.
-UI must be operable with one hand (large targets, no tiny buttons, no blocking dialogs).
+no config files, no API docs. Zero key friction for end users (Gemini key is
+server-side only). UI must be operable with one hand (large targets, no tiny
+buttons, no blocking dialogs).
+
+## Memory System
+
+Session memory lives at:
+`~/.claude/projects/-Users-nanthansr-Personal-Projects-visual-francais/memory/`
+
+**At the start of every session:** Read `MEMORY.md` from that directory. It is the index — follow its links to load relevant context files before doing anything.
+
+**During a session — update memory when:**
+- A significant architectural decision is made → update `project_architecture.md`
+- A sprint or feature changes state (started, done, blocked) → update `project_launch_sprint.md`
+- A new non-obvious decision is made that future sessions should know → create a new file and add it to `MEMORY.md`
+- The current branch or active feature changes → update the "Current branch status" line in `MEMORY.md`
+
+**Memory file format** (frontmatter required):
+```
+---
+name: Short name
+description: One-line hook — used to judge relevance in future sessions
+type: project | feedback | user | reference
+---
+Content here. For project/feedback types: fact first, then **Why:** and **How to apply:** lines.
+```
+
+**Do NOT save to memory:**
+- Code snippets or architecture that can be read from the files
+- In-progress task lists (use TaskCreate instead)
+- Things already covered by this CLAUDE.md
 
 ## Hard Rules
 - NEVER use npm, webpack, React, or any build tool in Phase A
 - NEVER commit or log API keys — they live in config.js (gitignored) only
 - NEVER persist API keys to localStorage, sessionStorage, or cookies
-- API keys are loaded via `<script src="config.js">` as `CONFIG.ANTHROPIC_KEY` and `CONFIG.POLLINATIONS_KEY`
-- There is NO key input field in the UI — keys come from config.js exclusively
+- The GEMINI_API_KEY lives server-side only (env var) — never in browser code
+- There is NO key input field in the UI — zero key friction for end users
 - ALWAYS test OCR with French text containing accents: é, è, ê, ç, à, û, î, œ
-- App is split into index.html + css/app.css + js/app.js + server.py — keep it that way
+- App is split into index.html + css/app.css + js/app.js + server.py + api/messages.js — keep it that way
 - Images are generated via Pollinations.ai — zero API keys, zero stock photo issues
 - Build tiles with createElement — NEVER innerHTML (XSS safety)
 - All error messages must be in French and shown inline (never alert())
@@ -79,7 +113,7 @@ Never revert to Wikimedia Commons or Openverse — both returned inappropriate c
 - Small muted subtitle: infinitive prefixed with arrow (e.g., "→ aller")
 - Small muted label: "verbe"
 Do NOT show only the base form. Do NOT show only the surface form.
-Claude API handles lemmatization — the JSON response includes both `surface`
+Gemini handles lemmatization — the JSON response includes both `surface`
 and `base` fields. Use both.
 
 **Noun tile display:**
@@ -90,7 +124,7 @@ and `base` fields. Use both.
 - Large text: base form / masculine singular (e.g., "grand")
 - Small muted label: "adjectif"
 
-**Word filtering:** Claude API prompt must exclude auxiliary verbs (être,
+**Word filtering:** AI system prompt must exclude auxiliary verbs (être,
 avoir, aller, faire), modals (pouvoir, vouloir, devoir, savoir, mettre,
 prendre), subject pronouns, articles, and common prepositions. These are
 function words — not worth showing tiles for. Max 40 words per session.
@@ -102,10 +136,10 @@ After first use, the browser caches it permanently.
 **Storyboard mode is P1 (not P2):** The professor uses it every class for
 story-reading exercises. Nouns only, in narrative order from the source text.
 
-**Privacy:** Only the extracted text is sent to Claude API. The image never
+**Privacy:** Only the extracted text is sent to the AI API. The image never
 leaves the browser. Preserve this property.
 
-## Claude API JSON Contract
+## AI JSON Contract
 The API call returns an array of objects:
 ```json
 [
@@ -117,5 +151,5 @@ The API call returns an array of objects:
 `surface` = word as it appears in text. `base` = lemma (always singular for nouns).
 `article` = **singular** definite article only: "le", "la", "l'" — never "les".
 `type` = "noun" | "verb" | "adjective".
-`prompt` = English image generation prompt passed to `getGeneratedImageUrls()`. Always ends
+`prompt` = English image generation prompt passed to `buildImageUrls()`. Always ends
 with "photorealistic, no text, no watermark". Always classroom-safe.
