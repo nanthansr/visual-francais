@@ -4,6 +4,33 @@ Most recent first. Each entry has **Pivots** up top — the "Tried X, broke beca
 
 ---
 
+## 2026-03-26
+
+**Pivots**
+- Was going to keep Claude API for word extraction → realized every public user would need to pay for their own Anthropic key → switched to Gemini 2.0 Flash free tier (1,500 requests/day, no billing, no friction).
+- Was going to keep server.py as the only proxy → needed a hosted version → added `api/messages.js` as a Vercel serverless function that translates the same Anthropic-format request the browser already sends into a Gemini call. Browser code didn't change at all.
+- Repo was private and internal-facing → preparing for public GitHub + Vercel deploy → rewrote README, added MIT license, stripped private build notes from CLAUDE.md.
+
+**Why**
+- Gemini Flash is the right call for a classroom tool that teachers will share with each other. The moment someone has to "get an API key and put it in a config file," 80% of teachers bounce. Free and invisible is the only UX that works here.
+- Git worktrees let me keep the working Claude-based app untouched on `main` while building the migration on `feature/gemini-launch`. Real teams do this — one branch per feature, main always ships.
+- Vercel was the obvious choice: auto-deploys on push, serverless functions for the proxy, free hobby tier, environment variables for the key. No managing servers.
+
+**Also built**
+- `server.py` rewritten to proxy Gemini (pure Python stdlib, `_anthropic_to_gemini` + `_gemini_to_anthropic` translation functions)
+- `api/messages.js` — Vercel serverless function doing the same translation in Node.js
+- `vercel.json` — minimal config (Vercel auto-discovers `api/` directory)
+- `config.example.js` updated: `ANTHROPIC_KEY` → `GEMINI_KEY`
+- `README.md` rewritten for public GitHub: demo link, one-command setup, deploy guide
+- `LICENSE` — MIT, 2026
+- `.worktrees/` added to `.gitignore` (worktree setup for isolation)
+- `feature/gemini-launch` branch created from `main` via git worktree
+
+**Thing I learned**
+- Vercel serverless functions in an `api/` directory are auto-discovered — no routing config needed. `vercel.json` can literally just be `{"version": 2}`.
+
+---
+
 ## 2026-03-21
 
 **Pivots**
