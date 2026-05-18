@@ -6,3 +6,4 @@ config.js
 *.pyc
 __pycache__/
 .worktrees/
+.playwright-mcp/
