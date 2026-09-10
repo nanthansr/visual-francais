@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node:*)",
+      "Bash(git:*)",
+      "WebFetch(domain:enter.pollinations.ai)"
+    ]
+  }
+}
