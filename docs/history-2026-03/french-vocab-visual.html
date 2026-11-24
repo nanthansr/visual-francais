@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VocabVision — French Visual Dictionary</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f0e0c;
+    --paper: #f5f0e8;
+    --cream: #ede7d9;
+    --accent: #d4521a;
+    --accent2: #2a6b4f;
+    --muted: #8a8070;
+    --tile-bg: #ffffff;
+    --border: #cfc8ba;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Instrument Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 3px solid var(--accent);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    letter-spacing: -0.03em;
+  }
+
+  .logo span { color: var(--accent); }
+  .tagline { font-size: 0.8rem; color: #888; margin-left: auto; font-style: italic; }
+
+  .app {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: calc(100vh - 61px);
+  }
+
+  .left-panel {
+    background: var(--cream);
+    border-right: 1px solid var(--border);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .tabs { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+
+  .tab {
+    flex: 1; padding: 9px 0; text-align: center; font-size: 0.82rem; font-weight: 500;
+    cursor: pointer; background: white; color: var(--muted); border: none; transition: all 0.15s;
+  }
+  .tab.active { background: var(--ink); color: white; }
+
+  .input-section { display: flex; flex-direction: column; gap: 10px; }
+
+  textarea {
+    width: 100%; height: 180px; padding: 14px; border: 1px solid var(--border);
+    border-radius: 8px; font-family: 'Instrument Sans', sans-serif; font-size: 0.9rem;
+    line-height: 1.6; background: white; color: var(--ink); resize: vertical; outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 36px 20px;
+    text-align: center; cursor: pointer; background: white; transition: all 0.2s;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: #fff8f5; }
+  .upload-icon { font-size: 2.4rem; }
+  .upload-label { font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+  .upload-label strong { color: var(--ink); }
+  #file-input { display: none; }
+
+  .uploaded-preview {
+    background: white; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; font-size: 0.82rem; color: var(--accent2); display: none; align-items: center; gap: 10px;
+  }
+  .uploaded-preview.show { display: flex; }
+
+  .ocr-status {
+    background: #fff8f5; border: 1px solid #fdd; border-left: 3px solid var(--accent);
+    border-radius: 8px; padding: 12px 14px; font-size: 0.82rem; color: var(--ink); display: none;
+  }
+  .ocr-status.show { display: block; }
+
+  .options {
+    background: white; border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .option-row { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+
+  .toggle { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: var(--border); border-radius: 20px;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+    background: white; border-radius: 50%; transition: transform 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+  .analyze-btn {
+    background: var(--accent); color: white; border: none; border-radius: 8px; padding: 13px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.03em;
+    cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .analyze-btn:hover { background: #b84415; transform: translateY(-1px); }
+  .analyze-btn:active { transform: translateY(0); }
+  .analyze-btn:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
+
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .right-panel { padding: 28px 32px; overflow-y: auto; }
+
+  .empty-state {
+    height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 16px; color: var(--muted); text-align: center;
+  }
+  .empty-icon { font-size: 4rem; opacity: 0.4; }
+  .empty-state h2 { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; color: var(--ink); opacity: 0.4; }
+
+  .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .results-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; }
+  .word-count {
+    font-size: 0.82rem; color: var(--muted); background: var(--cream);
+    border: 1px solid var(--border); padding: 4px 12px; border-radius: 20px;
+  }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 22px; }
+  .filter-btn {
+    padding: 6px 16px; border-radius: 20px; font-size: 0.82rem; font-weight: 500;
+    border: 1px solid var(--border); background: white; color: var(--muted); cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn.active { background: var(--ink); color: white; border-color: var(--ink); }
+
+  .word-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+
+  .word-tile {
+    background: white; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    cursor: pointer; transition: all 0.2s; animation: tileIn 0.3s ease both;
+  }
+  @keyframes tileIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .word-tile:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+
+  .tile-image { width: 100%; height: 110px; object-fit: cover; background: var(--cream); display: block; }
+  .tile-image-placeholder {
+    width: 100%; height: 110px; background: linear-gradient(135deg, var(--cream), #e8e0d0);
+    display: flex; align-items: center; justify-content: center; font-size: 2rem;
+  }
+  .tile-body { padding: 10px 12px; }
+  .tile-word { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; color: var(--ink); }
+  .tile-type {
+    display: inline-block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; padding: 2px 7px; border-radius: 4px; margin-top: 4px;
+  }
+  .type-noun { background: #e8f4ed; color: var(--accent2); }
+  .type-verb { background: #fdf0ea; color: var(--accent); }
+  .type-adj { background: #eef2ff; color: #4a5aaf; }
+
+  .tile-loading .tile-image-placeholder {
+    animation: shimmer 1.2s infinite;
+    background: linear-gradient(90deg, var(--cream) 25%, #e0d8c8 50%, var(--cream) 75%);
+    background-size: 200% 100%;
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15,14,12,0.85); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal { background: white; border-radius: 16px; overflow: hidden; max-width: 560px; width: 100%; animation: modalIn 0.2s ease; }
+  @keyframes modalIn { from { opacity: 0; transform: scale(0.93); } to { opacity: 1; transform: scale(1); } }
+
+  .modal-image { width: 100%; height: 300px; object-fit: cover; }
+  .modal-body { padding: 24px 28px; }
+  .modal-word { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2rem; color: var(--ink); }
+  .modal-meta { display: flex; gap: 8px; margin-top: 8px; }
+  .modal-translation { font-size: 1rem; color: var(--muted); margin-top: 10px; font-style: italic; }
+  .modal-close {
+    float: right; background: var(--ink); color: white; border: none; border-radius: 8px;
+    padding: 10px 20px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem; cursor: pointer; margin-top: 16px;
+  }
+  .modal-close:hover { background: var(--accent); }
+
+  .story-section { margin-top: 32px; }
+  .story-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .story-divider-line { flex: 1; height: 1px; background: var(--border); }
+  .story-divider-label { font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .story-strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 12px; }
+  .story-card { flex-shrink: 0; width: 130px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: white; }
+  .story-card img { width: 100%; height: 90px; object-fit: cover; }
+  .story-card-word { padding: 8px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem; text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Vocab<span>Vision</span></div>
+  <div class="tagline">French Visual Dictionary · MIFI Classroom Tool</div>
+</header>
+
+<div class="app">
+  <div class="left-panel">
+    <div class="panel-title">Entrée / Input</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('text')">✏️ Paste Text</button>
+      <button class="tab" onclick="switchTab('image')">📷 Upload Image</button>
+    </div>
+
+    <div id="tab-text" class="input-section">
+      <textarea id="text-input" placeholder="Collez votre texte ici...&#10;&#10;Ex: Le chien mange une pomme dans le jardin. Marie prend son vélo pour aller à l'école."></textarea>
+    </div>
+
+    <div id="tab-image" class="input-section" style="display:none">
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">📄</div>
+        <div class="upload-label">
+          <strong>Click to upload</strong> or drag & drop<br>
+          PNG, JPG — OCR will extract text automatically
+        </div>
+      </div>
+      <input type="file" id="file-input" accept="image/*" onchange="handleFileUpload(event)">
+      <div class="uploaded-preview" id="upload-preview">
+        <span>✅</span><span id="upload-filename"></span>
+      </div>
+      <div class="ocr-status show" id="ocr-status" style="display:none">
+        🔍 Image ready — click Analyze to extract text via OCR
+      </div>
+    </div>
+
+    <div class="options">
+      <div class="panel-title" style="margin-bottom:4px">Options</div>
+      <div class="option-row">
+        <label class="toggle"><input type="checkbox" id="opt-nouns" checked><span class="toggle-slider"></span></label>
+        <span>Show nouns (noms)</span>
+      </div>
+      <div class="option-row">
+        <label class="toggle"><input type="checkbox" id="opt-verbs" checked><span class="toggle-slider"></span></label>
+        <span>Show verbs (verbes)</span>
+      </div>
+      <div class="option-row">
+        <label class="toggle"><input type="checkbox" id="opt-story"><span class="toggle-slider"></span></label>
+        <span>Story strip mode</span>
+      </div>
+    </div>
+
+    <button class="analyze-btn" id="analyze-btn" onclick="analyzeContent()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btn-label">🔍 Analyze & Show Images</span>
+    </button>
+  </div>
+
+  <div class="right-panel" id="right-panel">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">🖼️</div>
+      <h2>Paste text or upload an image to begin</h2>
+      <p style="font-size:0.88rem; max-width:280px; line-height:1.6;">Words from your French exercise will appear here as clickable image tiles.</p>
+    </div>
+
+    <div id="results" style="display:none">
+      <div class="results-header">
+        <div class="results-title">Vocabulaire</div>
+        <div class="word-count" id="word-count"></div>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterWords('all', this)">Tous</button>
+        <button class="filter-btn" onclick="filterWords('noun', this)">Noms</button>
+        <button class="filter-btn" onclick="filterWords('verb', this)">Verbes</button>
+      </div>
+      <div class="word-grid" id="word-grid"></div>
+      <div class="story-section" id="story-section" style="display:none">
+        <div class="story-divider">
+          <div class="story-divider-line"></div>
+          <div class="story-divider-label">📖 Story Strip</div>
+          <div class="story-divider-line"></div>
+        </div>
+        <div class="story-strip" id="story-strip"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <img class="modal-image" id="modal-image" src="" alt="">
+    <div class="modal-body">
+      <div class="modal-word" id="modal-word"></div>
+      <div class="modal-meta"><span class="tile-type" id="modal-type"></span></div>
+      <div class="modal-translation" id="modal-translation"></div>
+      <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕ Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentWords = [];
+  let uploadedImageBase64 = null;
+  let uploadedMimeType = 'image/jpeg';
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', (i === 0) === (tab === 'text'));
+    });
+    document.getElementById('tab-text').style.display = tab === 'text' ? 'flex' : 'none';
+    document.getElementById('tab-image').style.display = tab === 'image' ? 'flex' : 'none';
+  }
+
+  function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    uploadedMimeType = file.type || 'image/jpeg';
+    document.getElementById('upload-filename').textContent = file.name;
+    document.getElementById('upload-preview').classList.add('show');
+    document.getElementById('ocr-status').style.display = 'block';
+
+    const reader = new FileReader();
+    reader.onload = (e) => { uploadedImageBase64 = e.target.result.split(',')[1]; };
+    reader.readAsDataURL(file);
+  }
+
+  const zone = document.getElementById('upload-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFileUpload({ target: { files: [file] } });
+  });
+
+  async function analyzeContent() {
+    const textInput = document.getElementById('text-input').value.trim();
+    const isImageTab = document.getElementById('tab-image').style.display !== 'none';
+    if (!textInput && !uploadedImageBase64) { alert('Please paste text or upload an image first.'); return; }
+
+    setLoading(true);
+    try {
+      let extractedText = textInput;
+      if (isImageTab && uploadedImageBase64) {
+        extractedText = await ocrWithClaude(uploadedImageBase64, uploadedMimeType);
+      }
+      const words = await extractFrenchWords(extractedText);
+      currentWords = words;
+      await renderResults(words);
+    } catch (err) {
+      console.error(err);
+      alert('Error: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function ocrWithClaude(base64, mimeType) {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mimeType, data: base64 } },
+            { type: 'text', text: 'Extract ALL text from this image exactly as it appears. Return only the raw text, nothing else.' }
+          ]
+        }]
+      })
+    });
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    return data.content[0].text;
+  }
+
+  async function extractFrenchWords(text) {
+    const showNouns = document.getElementById('opt-nouns').checked;
+    const showVerbs = document.getElementById('opt-verbs').checked;
+    const types = [];
+    if (showNouns) types.push('noun');
+    if (showVerbs) types.push('verb');
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `You are a French language teacher assistant. Extract unique, visually representable words from this French text.
+
+Return ONLY a valid JSON array. No markdown, no backticks, no explanation before or after. Each object must have:
+- "word": base form (lemma) in French
+- "type": "noun", "verb", or "adj"
+- "english": English translation (1-3 words)
+- "imageQuery": 2-3 word English query to find a clear photo of this concept
+
+Rules:
+- Only include types: ${types.join(', ')}
+- Only concrete, visually representable words
+- Skip function words: être, avoir, aller, articles, pronouns, prepositions
+- Maximum 16 words, most useful first
+- Prefer nouns that can be clearly photographed
+
+French text:
+"""
+${text}
+"""
+
+JSON array only:`
+        }]
+      })
+    });
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    const raw = data.content[0].text.trim();
+    try { return JSON.parse(raw); }
+    catch {
+      const match = raw.match(/\[[\s\S]*\]/);
+      return match ? JSON.parse(match[0]) : [];
+    }
+  }
+
+  async function renderResults(words) {
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('word-count').textContent = `${words.length} mots`;
+
+    const grid = document.getElementById('word-grid');
+    grid.innerHTML = '';
+
+    words.forEach((w, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'word-tile tile-loading';
+      tile.dataset.type = w.type;
+      tile.dataset.index = i;
+      tile.style.animationDelay = `${i * 0.05}s`;
+      tile.onclick = () => openModal(w, i);
+      tile.innerHTML = `
+        <div class="tile-image-placeholder" id="ph-${i}">⏳</div>
+        <div class="tile-body">
+          <div class="tile-word">${w.word}</div>
+          <span class="tile-type type-${w.type}">${w.type}</span>
+        </div>`;
+      grid.appendChild(tile);
+    });
+
+    await Promise.all(words.map((w, i) => loadImage(w, i)));
+
+    if (document.getElementById('opt-story').checked) renderStoryStrip(words);
+  }
+
+  async function loadImage(word, index) {
+    const query = word.imageQuery || word.english || word.word;
+    const url = `https://source.unsplash.com/300x220/?${encodeURIComponent(query)}&sig=${index}${Date.now()}`;
+    
+    const tile = document.querySelector(`.word-tile[data-index="${index}"]`);
+    const ph = document.getElementById(`ph-${index}`);
+    if (!ph || !tile) return;
+
+    tile.classList.remove('tile-loading');
+    tile.dataset.imageUrl = url;
+
+    const img = document.createElement('img');
+    img.className = 'tile-image';
+    img.src = url;
+    img.alt = word.word;
+    img.onerror = () => { ph.textContent = '🖼️'; };
+    ph.replaceWith(img);
+  }
+
+  function filterWords(type, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.word-tile').forEach(tile => {
+      tile.style.display = (type === 'all' || tile.dataset.type === type) ? 'block' : 'none';
+    });
+  }
+
+  function renderStoryStrip(words) {
+    const section = document.getElementById('story-section');
+    const strip = document.getElementById('story-strip');
+    section.style.display = 'block';
+    strip.innerHTML = '';
+    words.forEach((w, i) => {
+      const tile = document.querySelector(`.word-tile[data-index="${i}"]`);
+      const imgSrc = tile?.dataset.imageUrl || '';
+      const card = document.createElement('div');
+      card.className = 'story-card';
+      card.innerHTML = `<img src="${imgSrc}" alt="${w.word}" onerror="this.style.display='none'"><div class="story-card-word">${w.word}</div>`;
+      strip.appendChild(card);
+    });
+  }
+
+  function openModal(word, index) {
+    const tile = document.querySelector(`.word-tile[data-index="${index}"]`);
+    const imgSrc = tile?.dataset.imageUrl || '';
+    document.getElementById('modal-word').textContent = word.word;
+    document.getElementById('modal-type').textContent = word.type;
+    document.getElementById('modal-type').className = `tile-type type-${word.type}`;
+    document.getElementById('modal-translation').textContent = `🇬🇧 ${word.english}`;
+    document.getElementById('modal-image').src = imgSrc;
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById('modal')) document.getElementById('modal').classList.remove('open');
+  }
+
+  function setLoading(on) {
+    document.getElementById('analyze-btn').disabled = on;
+    document.getElementById('spinner').style.display = on ? 'block' : 'none';
+    document.getElementById('btn-label').textContent = on ? 'Analyzing...' : '🔍 Analyze & Show Images';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+  });
+</script>
+</body>
+</html>
